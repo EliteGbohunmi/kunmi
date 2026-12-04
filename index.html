@@ -2889,5 +2889,170 @@ window.SWK_COUNTRY_CODE = (function(){
   showStep(0);
 })();
 </script>
+<script>
+(function(){
+  var LAUNCH_AT = new Date('2026-12-05T20:00:00+01:00');
+  var LIVE_END = new Date('2026-12-06T00:00:00+01:00');
+  var MEET_URL = 'https://meet.google.com/your-link';
+  var KEY = 'swk_registered';
+
+  function isLive(){ var n = Date.now(); return n >= LAUNCH_AT && n < LIVE_END; }
+  function isOver(){ return Date.now() >= LIVE_END; }
+
+  var css = document.createElement('style');
+  css.textContent = `
+.launch{position:fixed;inset:0;z-index:10000;background:var(--dark);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:6vw;opacity:0;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
+.launch.is-on{opacity:1;visibility:visible;transition-delay:0s}
+.launch::before{content:'';position:absolute;width:70vw;height:70vw;max-width:800px;max-height:800px;border-radius:50%;filter:blur(90px);background:radial-gradient(circle,rgba(245,0,224,.3),transparent 70%);z-index:-1}
+.launch-eyebrow{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--pink);margin-bottom:1.25rem}
+.launch h2{font-family:var(--font-display);font-weight:800;letter-spacing:-.05em;line-height:.92;font-size:clamp(3.2rem,15vw,9rem);text-transform:uppercase}
+.launch h2 em{display:block;font-weight:400;text-transform:none;color:var(--accent-light)}
+.launch-date{margin-top:1.25rem;color:var(--muted-light);font-size:1.05rem}
+.launch-count{display:flex;justify-content:center;gap:.75rem;margin:2rem 0}
+.launch-count div{min-width:4.2rem;padding:.8rem .5rem;border:1px solid var(--border-dark);border-radius:var(--radius);background:rgba(255,255,255,.05)}
+.launch-count b{display:block;font-family:var(--font-display);font-size:1.8rem;font-weight:800}
+.launch-count span{font-family:var(--font-mono);font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.5)}
+.launch .actions{justify-content:center}
+.confetti-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:10001;pointer-events:none}
+.launch.is-live .launch-count{display:none}
+.launch.is-live .launch-eyebrow::before{content:'';display:inline-block;width:.55rem;height:.55rem;border-radius:50%;background:var(--pink);margin-right:.6rem;animation:qpulse 1.6s ease-out infinite}`;
+  document.head.appendChild(css);
+
+  var arrow = '<span class="ico"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span>';
+  var el = document.createElement('div');
+  el.className = 'launch'; el.id = 'launch';
+  el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Launch announcement');
+  el.innerHTML = `
+  <div>
+    <p class="launch-eyebrow" id="lEyebrow">The wait is almost over</p>
+    <h2 id="lTitle">We launch <em>tomorrow.</em></h2>
+    <p class="launch-date" id="lDate">Saturday, December 5, 2026 · 8:00 PM (WAT)</p>
+    <div class="launch-count" aria-live="off">
+      <div><b data-u="d">00</b><span>Days</span></div>
+      <div><b data-u="h">00</b><span>Hrs</span></div>
+      <div><b data-u="m">00</b><span>Min</span></div>
+      <div><b data-u="s">00</b><span>Sec</span></div>
+    </div>
+    <div class="actions" id="lPre">
+      <button class="btn-cta" id="lApply" type="button">Apply early${arrow}</button>
+      <button class="btn-cta ghost" id="lEnter" type="button">Explore the site${arrow}</button>
+    </div>
+    <div class="actions hidden" id="lLive">
+      <a class="btn-cta hidden" id="lMeet" href="#" target="_blank" rel="noopener">Join on Google Meet${arrow}</a>
+      <button class="btn-cta" id="lRegister" type="button">Register to get the link${arrow}</button>
+      <button class="btn-cta ghost" id="lExplore" type="button">Explore the site${arrow}</button>
+    </div>
+  </div>`;
+  document.body.appendChild(el);
+
+  var hl = document.querySelector('.confirmation-highlight');
+  if (hl) hl.insertAdjacentHTML('afterend', '<a class="btn btn-accent hidden" id="meetLink" href="#" target="_blank" rel="noopener" style="margin-top:20px">Join on Google Meet</a>');
+
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var timer, meetLink = null, wasLive = false, open = false, shown = false;
+  function $(id){ return document.getElementById(id); }
+  function registered(){ try { return localStorage.getItem(KEY) === '1'; } catch(e){ return false; } }
+
+  function confetti(){
+    if (reduce) return;
+    var c = document.createElement('canvas'); c.className = 'confetti-canvas';
+    document.body.appendChild(c);
+    var x = c.getContext('2d'), w = c.width = innerWidth, h = c.height = innerHeight;
+    var cols = ['#F500E0','#7B4BC9','#4A0D8F','#FFFFFF'];
+    var ps = Array.from({length:160}, function(){
+      var a = -Math.PI/2 + (Math.random()-.5)*1.6, sp = 9 + Math.random()*11;
+      return {x:w/2, y:h*.6, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, s:6+Math.random()*7,
+              r:Math.random()*6, vr:(Math.random()-.5)*.4, c:cols[Math.random()*4|0]};
+    });
+    var t0 = performance.now();
+    (function frame(t){
+      var age = t - t0; x.clearRect(0,0,w,h);
+      ps.forEach(function(p){
+        p.vy += .25; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        x.save(); x.globalAlpha = Math.max(0, 1 - age/4200);
+        x.translate(p.x,p.y); x.rotate(p.r); x.fillStyle = p.c;
+        x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); x.restore();
+      });
+      age < 4200 ? requestAnimationFrame(frame) : c.remove();
+    })(t0);
+  }
+
+  function render(){
+    var live = isLive(), reg = registered();
+    el.classList.toggle('is-live', live);
+    $('lPre').classList.toggle('hidden', live);
+    $('lLive').classList.toggle('hidden', !live);
+    if (live){
+      $('lEyebrow').textContent = 'Happening now';
+      $('lTitle').innerHTML = 'We are <em>live.</em>';
+      $('lDate').textContent = reg ? 'Your link is ready. Join us on Google Meet.' : 'Register to get the Google Meet link.';
+      $('lMeet').classList.toggle('hidden', !reg);
+      $('lRegister').classList.toggle('hidden', reg);
+      if (reg) $('lMeet').href = meetLink || MEET_URL;
+    }
+    var cm = $('meetLink');
+    if (cm){
+      if (live && reg){ cm.href = meetLink || MEET_URL; cm.classList.remove('hidden'); }
+      else cm.classList.add('hidden');
+    }
+  }
+
+  function hide(toForm){
+    open = false; clearInterval(timer);
+    el.classList.remove('is-on');
+    document.body.classList.remove('nav-open');
+    if (toForm) setTimeout(function(){ $('register').scrollIntoView({behavior:'smooth'}); }, 300);
+  }
+
+  function tick(){
+    if (isOver()){ hide(false); render(); return; }
+    var ms = Math.max(0, LAUNCH_AT - Date.now()), s = Math.floor(ms/1000);
+    var v = {d:Math.floor(s/86400), h:Math.floor(s%86400/3600), m:Math.floor(s%3600/60), s:s%60};
+    for (var k in v) el.querySelector('[data-u="'+k+'"]').textContent = String(v[k]).padStart(2,'0');
+    var live = isLive();
+    if (live !== wasLive){
+      wasLive = live; render();
+      if (open && live) confetti();
+    }
+  }
+
+  function show(){
+    if (shown || isOver()) return;
+    shown = true; open = true; wasLive = isLive(); render(); tick();
+    timer = setInterval(tick, 1000);
+    document.body.classList.add('nav-open');
+    el.classList.add('is-on');
+    setTimeout(confetti, 350);
+  }
+
+  $('lApply').onclick = $('lRegister').onclick = function(){ hide(true); };
+  $('lEnter').onclick = $('lExplore').onclick = function(){ hide(false); };
+
+  function onRegistered(d){
+    try { localStorage.setItem(KEY, '1'); } catch(err){}
+    if (d && d.meetLink) meetLink = d.meetLink;
+    render();
+  }
+  var realFetch = window.fetch;
+  window.fetch = function(u){
+    var p = realFetch.apply(this, arguments);
+    if (String(u).indexOf('/api/submit') !== -1){
+      p.then(function(r){
+        if (r.ok) r.clone().json().catch(function(){ return {}; }).then(onRegistered);
+      }).catch(function(){});
+    }
+    return p;
+  };
+
+  render();
+  if (!document.body.classList.contains('is-loading')) show();
+  else {
+    var mo = new MutationObserver(function(){
+      if (!document.body.classList.contains('is-loading')){ mo.disconnect(); show(); }
+    });
+    mo.observe(document.body, {attributes:true, attributeFilter:['class']});
+  }
+})();
+</script>
 </body>
 </html>
