@@ -1,7 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import { Redis } from '@upstash/redis';
-
-export const config = { runtime: 'edge' };
+import nodemailer from 'nodemailer';
 
 const sql = neon(process.env.DATABASE_URL);
 
@@ -48,7 +47,6 @@ async function notifyTelegram(payload) {
 
   const text = lines.join('\n');
 
-  // Send to every recipient, in parallel. Each can fail independently.
   await Promise.all(recipients.map(async function(chatId){
     try {
       const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
@@ -67,6 +65,58 @@ async function notifyTelegram(payload) {
       console.error('[TG FAIL]', chatId, err);
     }
   }));
+}
+
+async function sendApplicantEmail(payload) {
+  const user = process.env.GMAIL_USER;
+  const pass = process.env.GMAIL_APP_PASSWORD;
+
+  if (!user || !pass) {
+    console.log('[EMAIL SKIP] missing GMAIL_USER or GMAIL_APP_PASSWORD');
+    return;
+  }
+
+  try {
+    const transporter = nodemailer.createTransport({
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      auth: { user, pass },
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 8000,
+    });
+
+    const firstName = (payload.name || '').split(' ')[0] || 'there';
+
+    await transporter.sendMail({
+      from: `"Start With Kunmi" <${user}>`,
+      to: payload.email,
+      subject: 'We received your application — Start With Kunmi',
+      text: `Hi ${firstName},
+
+Thanks for applying to Start With Kunmi. We've received your application and our team is reviewing it.
+
+Here's what you told us you're working on:
+"${payload.whatBuilding}"
+
+We'll review your application within 24 hours and reach out if it's a fit.
+
+Talk soon,
+Kunmi The Great
+Founder, Start With Kunmi`,
+      html: `<p>Hi ${firstName},</p>
+<p>Thanks for applying to <strong>Start With Kunmi</strong>. We've received your application and our team is reviewing it.</p>
+<p>Here's what you told us you're working on:</p>
+<blockquote>"${payload.whatBuilding}"</blockquote>
+<p>We'll review your application within 24 hours and reach out if it's a fit.</p>
+<p>Talk soon,<br><strong>Kunmi The Great</strong><br>Founder, Start With Kunmi</p>`,
+    });
+
+    console.log('[EMAIL SENT] to', payload.email);
+  } catch (err) {
+    console.error('[EMAIL FAIL]', err.message);
+  }
 }
 
 function escapeMd(s) {
@@ -169,6 +219,12 @@ export default async function handler(req) {
     if (!wasDuplicate) {
       await notifyTelegram({
         name, country, ageRange, role, whatBuilding, currentChallenge
+      });
+
+      await sendApplicantEmail({
+        email: emailNorm,
+        name,
+        whatBuilding,
       });
     }
 
