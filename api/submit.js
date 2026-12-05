@@ -11,7 +11,6 @@ const redis = (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_R
     })
   : null;
 
-// Reads TELEGRAM_CHAT_IDS (comma-separated). Falls back to TELEGRAM_CHAT_ID (single) if needed.
 function getRecipientIds() {
   const multi = process.env.TELEGRAM_CHAT_IDS;
   if (multi && multi.trim() !== '') {
@@ -142,29 +141,43 @@ async function checkRateLimit(ip) {
   }
 }
 
-export default async function handler(req) {
-  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+export default async function handler(req, res) {
+  if (req.method !== 'POST') {
+    res.status(405).json({ error: 'Method not allowed' });
+    return;
+  }
 
-  const ip = req.headers.get('x-forwarded-for') || 'unknown';
+  const ip = req.headers['x-forwarded-for'] || 'unknown';
   const { limited } = await checkRateLimit(ip);
-  if (limited) return json({ error: 'Too many submissions. Please try again in a minute.' }, 429);
+  if (limited) {
+    res.status(429).json({ error: 'Too many submissions. Please try again in a minute.' });
+    return;
+  }
 
   let body;
-  try { body = await req.json(); } catch { return json({ error: 'Invalid request body' }, 400); }
+  try {
+    body = typeof req.body === 'object' && req.body !== null ? req.body : await readJson(req);
+  } catch {
+    res.status(400).json({ error: 'Invalid request body' });
+    return;
+  }
 
   if (body.website && String(body.website).trim() !== '') {
-    return json({ success: true, id: null });
+    res.status(200).json({ success: true, id: null });
+    return;
   }
 
   const required = ['name', 'email', 'whatsapp', 'country', 'whatBuilding', 'finalResponse'];
   for (const key of required) {
     if (!body[key] || String(body[key]).trim() === '') {
-      return json({ error: `Missing required field: ${key}` }, 400);
+      res.status(400).json({ error: `Missing required field: ${key}` });
+      return;
     }
   }
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) {
-    return json({ error: 'Invalid email address' }, 400);
+    res.status(400).json({ error: 'Invalid email address' });
+    return;
   }
 
   const emailNorm = String(body.email).trim();
@@ -228,19 +241,21 @@ export default async function handler(req) {
       });
     }
 
-    return json({ success: true, id: resultId, duplicate: wasDuplicate }, 200);
+    res.status(200).json({ success: true, id: resultId, duplicate: wasDuplicate });
   } catch (err) {
     console.error('[submit] DB error:', err);
-    return json({ error: 'Something went wrong. Please try again.' }, 500);
+    res.status(500).json({ error: 'Something went wrong. Please try again.' });
   }
 }
 
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      'content-type': 'application/json',
-      'access-control-allow-origin': '*',
-    },
+async function readJson(req) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', chunk => { data += chunk; });
+    req.on('end', () => {
+      try { resolve(JSON.parse(data || '{}')); }
+      catch (e) { reject(e); }
+    });
+    req.on('error', reject);
   });
 }
