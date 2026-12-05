@@ -3082,5 +3082,20 @@ window.SWK_COUNTRY_CODE = (function(){
   }
 })();
 </script>
+<script>
+(function(){
+  var LAUNCH_AT = new Date('2026-12-05T20:00:00+01:00');
+  function day(d){ return d.toLocaleDateString('en-CA',{timeZone:'Africa/Lagos'}); }
+  function fix(){
+    var t = document.getElementById('lTitle');
+    if (!t || /live/i.test(t.textContent)) return;
+    var word = day(new Date()) === day(LAUNCH_AT) ? 'today.' : 'tomorrow.';
+    var want = 'We launch ' + word;
+    if (t.textContent.replace(/\s+/g,' ').trim() !== want) t.innerHTML = 'We launch <em>' + word + '</em>';
+  }
+  fix();
+  setInterval(fix, 500);
+})();
+</script>
 </body>
 </html>
