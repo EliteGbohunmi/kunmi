@@ -98,7 +98,7 @@ async function sendApplicantEmail(payload) {
 
 Kunmi here!
 
-I just reviewed your application, and I'm pleased to let you know that you have been accepted into Start With Kunmi!
+I'm reviewing applications right now, and I'm pleased to let you know that yours has been accepted into Start With Kunmi!
 
 I'm really excited to have you join us.
 
@@ -116,7 +116,7 @@ Yours in mastery,
 KunmiTheGreat!`,
       html: `<p>Hi ${escapeHtml(firstName)},</p>
 <p>Kunmi here!</p>
-<p>I just reviewed your application, and I'm pleased to let you know that you have been accepted into <strong>Start With Kunmi</strong>!</p>
+<p>I'm reviewing applications right now, and I'm pleased to let you know that yours has been accepted into <strong>Start With Kunmi</strong>!</p>
 <p>I'm really excited to have you join us.</p>
 <p>Over the next 12 months, we'll be learning, building, creating and figuring things out together. I have so much to share with you, but you have to be in firsttt.</p>
 <p>I don't want this mail to be too long.<br>Welcome to SWK. I can't wait to see you on the inside.</p>
