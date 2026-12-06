@@ -114,15 +114,18 @@ Talk to you soon!
 
 Yours in mastery,
 KunmiTheGreat!`,
-      html: `<p>Hi ${escapeHtml(firstName)},</p>
-<p>Kunmi here!</p>
-<p>I'm reviewing applications right now, and I'm pleased to let you know that yours has been accepted into <strong>Start With Kunmi</strong>!</p>
-<p>I'm really excited to have you join us.</p>
-<p>Over the next 12 months, we'll be learning, building, creating and figuring things out together. I have so much to share with you, but you have to be in firsttt.</p>
-<p>I don't want this mail to be too long.<br>Welcome to SWK. I can't wait to see you on the inside.</p>
-<p>Join us here:<br><a href="${WHATSAPP_LINK}">${WHATSAPP_LINK}</a></p>
-<p>Talk to you soon!</p>
-<p>Yours in mastery,<br><strong>KunmiTheGreat!</strong></p>`,
+      html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#1C1038;font-size:16px;line-height:1.7;">
+  <p style="margin:0 0 16px;">Hi ${escapeHtml(firstName)},</p>
+  <p style="margin:0 0 16px;">Kunmi here!</p>
+  <p style="margin:0 0 16px;">I'm reviewing applications right now, and I'm pleased to let you know that yours has been <strong>accepted into Start With Kunmi!</strong></p>
+  <p style="margin:0 0 16px;"><strong>I'm really excited to have you join us.</strong></p>
+  <p style="margin:0 0 16px;">Over the next <strong>12 months</strong>, we'll be learning, building, creating and figuring things out together. I have so much to share with you, but <strong>you have to be in firsttt.</strong></p>
+  <p style="margin:0 0 24px;">I don't want this mail to be too long.<br><strong>Welcome to SWK. I can't wait to see you on the inside.</strong></p>
+  <p style="margin:0 0 24px;"><a href="${WHATSAPP_LINK}" style="display:inline-block;background:#4A0D8F;color:#ffffff;text-decoration:none;font-weight:bold;padding:14px 28px;border-radius:10px;">Join us on WhatsApp</a></p>
+  <p style="margin:0 0 24px;font-size:13px;color:#6E6660;">Button not working? Copy this link:<br><a href="${WHATSAPP_LINK}" style="color:#4A0D8F;">${WHATSAPP_LINK}</a></p>
+  <p style="margin:0 0 4px;">Talk to you soon!</p>
+  <p style="margin:0;">Yours in mastery,<br><strong>KunmiTheGreat!</strong></p>
+</div>`,
     });
 
     console.log('[EMAIL SENT] to', payload.email);
@@ -241,11 +244,11 @@ export default async function handler(req, res) {
         INSERT INTO applications (
           name, email, whatsapp, country, age_range, role,
           what_building, current_challenge, final_response, source,
-          submission_count, last_submitted_at
+          submission_count, last_submitted_at, status
         ) VALUES (
           ${name}, ${emailNorm}, ${whatsapp}, ${country}, ${ageRange}, ${role},
           ${whatBuilding}, ${currentChallenge}, ${finalResponse}, ${source},
-          1, NOW()
+          1, NOW(), 'accepted'
         ) RETURNING id
       `;
       resultId = inserted[0].id;
