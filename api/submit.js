@@ -1,7 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import { Redis } from '@upstash/redis';
-
-export const config = { runtime: 'edge' };
+import nodemailer from 'nodemailer';
 
 const sql = neon(process.env.DATABASE_URL);
 
@@ -67,9 +66,83 @@ async function notifyTelegram(payload) {
   }));
 }
 
+const WHATSAPP_LINK = 'https://chat.whatsapp.com/CF1MCB0wQWN5HfKCblj2UX?s=cl&p=a&iam=2';
+
+async function sendApplicantEmail(payload) {
+  const user = process.env.GMAIL_USER;
+  const pass = process.env.GMAIL_APP_PASSWORD;
+
+  if (!user || !pass) {
+    console.log('[EMAIL SKIP] missing GMAIL_USER or GMAIL_APP_PASSWORD');
+    return;
+  }
+
+  try {
+    const transporter = nodemailer.createTransport({
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      auth: { user, pass },
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 8000,
+    });
+
+    const firstName = (payload.name || '').split(' ')[0] || 'there';
+
+    await transporter.sendMail({
+      from: `"Start With Kunmi" <${user}>`,
+      to: payload.email,
+      subject: "You're in! Welcome to Start With Kunmi",
+      text: `Hi ${firstName},
+
+Kunmi here!
+
+I just reviewed your application, and I'm pleased to let you know that you have been accepted into Start With Kunmi!
+
+I'm really excited to have you join us.
+
+Over the next 12 months, we'll be learning, building, creating and figuring things out together. I have so much to share with you, but you have to be in firsttt.
+
+I don't want this mail to be too long.
+Welcome to SWK. I can't wait to see you on the inside.
+
+Join us here:
+${WHATSAPP_LINK}
+
+Talk to you soon!
+
+Yours in mastery,
+KunmiTheGreat!`,
+      html: `<p>Hi ${escapeHtml(firstName)},</p>
+<p>Kunmi here!</p>
+<p>I just reviewed your application, and I'm pleased to let you know that you have been accepted into <strong>Start With Kunmi</strong>!</p>
+<p>I'm really excited to have you join us.</p>
+<p>Over the next 12 months, we'll be learning, building, creating and figuring things out together. I have so much to share with you, but you have to be in firsttt.</p>
+<p>I don't want this mail to be too long.<br>Welcome to SWK. I can't wait to see you on the inside.</p>
+<p>Join us here:<br><a href="${WHATSAPP_LINK}">${WHATSAPP_LINK}</a></p>
+<p>Talk to you soon!</p>
+<p>Yours in mastery,<br><strong>KunmiTheGreat!</strong></p>`,
+    });
+
+    console.log('[EMAIL SENT] to', payload.email);
+  } catch (err) {
+    console.error('[EMAIL FAIL]', err.message);
+  }
+}
+
 function escapeMd(s) {
   if (!s) return '';
   return String(s).replace(/([_*`\[\]])/g, '\\$1');
+}
+
+function escapeHtml(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 function truncate(s, n) {
@@ -90,29 +163,43 @@ async function checkRateLimit(ip) {
   }
 }
 
-export default async function handler(req) {
-  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+export default async function handler(req, res) {
+  if (req.method !== 'POST') {
+    res.status(405).json({ error: 'Method not allowed' });
+    return;
+  }
 
-  const ip = req.headers.get('x-forwarded-for') || 'unknown';
+  const ip = req.headers['x-forwarded-for'] || 'unknown';
   const { limited } = await checkRateLimit(ip);
-  if (limited) return json({ error: 'Too many submissions. Please try again in a minute.' }, 429);
+  if (limited) {
+    res.status(429).json({ error: 'Too many submissions. Please try again in a minute.' });
+    return;
+  }
 
   let body;
-  try { body = await req.json(); } catch { return json({ error: 'Invalid request body' }, 400); }
+  try {
+    body = typeof req.body === 'object' && req.body !== null ? req.body : await readJson(req);
+  } catch {
+    res.status(400).json({ error: 'Invalid request body' });
+    return;
+  }
 
   if (body.website && String(body.website).trim() !== '') {
-    return json({ success: true, id: null });
+    res.status(200).json({ success: true, id: null });
+    return;
   }
 
   const required = ['name', 'email', 'whatsapp', 'country', 'whatBuilding', 'finalResponse'];
   for (const key of required) {
     if (!body[key] || String(body[key]).trim() === '') {
-      return json({ error: `Missing required field: ${key}` }, 400);
+      res.status(400).json({ error: `Missing required field: ${key}` });
+      return;
     }
   }
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) {
-    return json({ error: 'Invalid email address' }, 400);
+    res.status(400).json({ error: 'Invalid email address' });
+    return;
   }
 
   const emailNorm = String(body.email).trim();
@@ -168,21 +255,28 @@ export default async function handler(req) {
       await notifyTelegram({
         name, country, ageRange, role, whatBuilding, currentChallenge
       });
+
+      await sendApplicantEmail({
+        email: emailNorm,
+        name,
+      });
     }
 
-    return json({ success: true, id: resultId, duplicate: wasDuplicate }, 200);
+    res.status(200).json({ success: true, id: resultId, duplicate: wasDuplicate });
   } catch (err) {
     console.error('[submit] DB error:', err);
-    return json({ error: 'Something went wrong. Please try again.' }, 500);
+    res.status(500).json({ error: 'Something went wrong. Please try again.' });
   }
 }
 
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      'content-type': 'application/json',
-      'access-control-allow-origin': '*',
-    },
+async function readJson(req) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', chunk => { data += chunk; });
+    req.on('end', () => {
+      try { resolve(JSON.parse(data || '{}')); }
+      catch (e) { reject(e); }
+    });
+    req.on('error', reject);
   });
 }
