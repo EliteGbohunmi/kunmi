@@ -1,6 +1,30 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  function set(sel, html){
+    var el = document.querySelector(sel);
+    if (el) el.innerHTML = html;
+  }
+
+  set('.confirmation-highlight',
+    "<strong>What happens next:</strong> We're reviewing applications right now. Check your inbox, because your welcome email with the WhatsApp link is on its way. If you don't see it, check spam.");
+
+  set('.form-section-head p',
+    "Six short sections. About five minutes. Honest answers are better than polished ones. We're reviewing applications right now, and we'll email you the moment you're in.");
+
+  set('.quick-apply-text span',
+    "We're reviewing applications right now. No shortcuts, no spam.");
+
+  document.querySelectorAll('.faq summary').forEach(function(s){
+    if (s.textContent.indexOf('How does joining work') !== -1 && s.nextElementSibling) {
+      s.nextElementSibling.textContent =
+        "Tap Apply and fill in the short form. We're reviewing applications right now, and your welcome email with the WhatsApp link lands in your inbox once you're in.";
+    }
+  });
+});
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Start With Kunmi</title>
