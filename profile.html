@@ -125,6 +125,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-bottom:2px solid var(--
 .hint{color:var(--mut);font-size:.86rem;margin-top:6px}
 .q>.hint{margin:-6px 0 14px}
 .err{color:var(--red);font-weight:500;min-height:1.4em;margin-top:14px;font-size:.92rem}
+.err a{color:var(--pu);font-weight:600}
 .fnav{display:flex;gap:10px;align-items:center}
 .btn{display:inline-flex;align-items:center;justify-content:space-between;gap:16px;padding:6px 6px 6px 24px;border-radius:12px;border:1px solid var(--pu);background:var(--pu);color:#fff;font:600 .95rem 'Archivo',sans-serif;cursor:pointer;text-decoration:none;transition:background .25s}
 .btn:hover{background:var(--pud)}.btn:disabled{opacity:.6;cursor:wait}
@@ -410,6 +411,17 @@ function done(){
 }
 function next(){
  read();if(!check())return;
+ if(i===0){
+  var c=$('next');c.disabled=true;c.firstChild.textContent='Checking…';
+  var back=function(ok,msg){c.disabled=false;c.firstChild.textContent='Next';if(ok){i++;show()}else{$('err').innerHTML=msg}};
+  fetch('/api/member-check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:D.email})})
+  .then(function(r){return r.text()})
+  .then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}
+   if(j&&j.member===false)back(false,'We couldn’t find a member with that email. Use the email you applied with, or <a href="'+SITE+'#register">apply here</a>.');
+   else back(true)})
+  .catch(function(){back(true)});
+  return;
+ }
  if(i<S.length-1){i++;show();return}
  var b=$('next');b.disabled=true;b.firstChild.textContent='Saving…';
  D.website=$('website').value;
