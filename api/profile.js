@@ -26,9 +26,9 @@ export default async function handler(req, res) {
   }
 
   try {
-    const app = await sql`SELECT id FROM applications WHERE LOWER(email) = ${email} LIMIT 1`;
+    const app = await sql`SELECT id FROM applications WHERE LOWER(email) = ${email} AND status = 'accepted' LIMIT 1`;
     if (app.length === 0) {
-      return res.status(403).json({ error: 'We could not find that email. Use the one you applied with.' });
+      return res.status(403).json({ error: 'We could not find a member with that email. Use the email you applied with.' });
     }
 
     await sql`
