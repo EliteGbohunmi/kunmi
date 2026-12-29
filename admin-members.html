@@ -161,18 +161,18 @@ function load(pw,fromGate){
   $('gate').hidden=true;$('app').hidden=false;$('csv').href='/api/members?format=csv&code='+encodeURIComponent(pw);render();
  }).catch(function(e){if(fromGate)$('ge').textContent=e.message;else try{sessionStorage.removeItem(KEY)}catch(x){}});
 }
-function match(m,q){if(!q)return true;return [m.full_name,m.preferred_name,m.email,m.city,m.focus,m.main_skill,m.org,m.country].filter(Boolean).join(' ').toLowerCase().indexOf(q)>-1}
+function match(m,q){if(!q)return true;return [m.member_code,m.full_name,m.preferred_name,m.email,m.city,m.focus,m.main_skill,m.org,m.country].filter(Boolean).join(' ').toLowerCase().indexOf(q)>-1}
 function row(m){
  var av=m.has_photo?'<div class="av"><img loading="lazy" alt="" src="/api/members?photo='+m.id+'&code='+encodeURIComponent(PW)+'"></div>':'<div class="av">'+esc((m.preferred_name||'?').charAt(0).toUpperCase())+'</div>';
  var f=function(k,v,w){return v?'<div'+(w?' class="w"':'')+'><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>':''};
  var wa=m.whatsapp?'<div><dt>WhatsApp</dt><dd><a href="https://wa.me/'+esc(String(m.whatsapp).replace(/\D/g,''))+'" target="_blank" rel="noopener">'+esc(m.whatsapp)+'</a></dd></div>':'';
- var dt=f('Full name',m.full_name)+f('Pronoun',m.pronoun)+'<div><dt>Email</dt><dd><a href="mailto:'+esc(m.email)+'">'+esc(m.email)+'</a></dd></div>'+wa+f('Country (application)',m.country)+f('Based in',m.city)+f('School or organisation',m.org)+
+ var dt=f('Member No.',m.member_code)+f('Became a member',m.became_member_at||m.created_at?new Date(m.became_member_at||m.created_at).toLocaleString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Africa/Lagos'}).replace(/,/g,'')+' (WAT)':'')+f('Full name',m.full_name)+f('Pronoun',m.pronoun)+'<div><dt>Email</dt><dd><a href="mailto:'+esc(m.email)+'">'+esc(m.email)+'</a></dd></div>'+wa+f('Country (application)',m.country)+f('Based in',m.city)+f('School or organisation',m.org)+
   f('Current focus',m.focus,1)+f('Skills and interests',m.main_skill,1)+f('Working on',m.current_project,1)+f('Social links',m.social_link,1)+f('12-month goal',m.goal_12m,1)+f('Three things to learn',m.learn_three,1)+
   f('Skills to develop',m.skills_wanted,1)+f('Hours per week',m.hours_per_week)+f('Learning style',m.learning_style)+f('Biggest challenge',m.challenge,1)+f('“Worth it” in 12 months',m.worth_it,1)+
   f('Wants to build',m.want_to_build,1)+f('Projects in 12 months',m.projects_12m,1)+f('Can offer',m.can_offer,1)+f('Collaboration',m.collab)+f('Accountability partner',m.wants_partner)+f('Best times',m.availability)+
   f('Activities',m.activities,1)+f('Heard about SWK from',m.heard_from)+f('Anything else',m.extra_note,1)+f('Question for Kunmi',m.question_for_kunmi,1)+
-  f('Joined',new Date(m.created_at).toLocaleDateString('en-NG',{day:'numeric',month:'short',year:'numeric'}))+'<div class="w"><button class="dlc" type="button" data-dl="'+m.id+'">Download birthday card</button></div>';
- return '<div class="r"><button class="rh" type="button">'+av+'<span class="nm"><b>'+esc(m.preferred_name)+'</b><small>'+esc([m.full_name,m.city].filter(Boolean).join(' · '))+'</small></span>'+
+  '<div class="w"><button class="dlc" type="button" data-dl="'+m.id+'">Download birthday card</button></div>';
+ return '<div class="r"><button class="rh" type="button">'+av+'<span class="nm"><b>'+esc(m.preferred_name)+'</b><small>'+esc([m.member_code,m.full_name,m.city].filter(Boolean).join(' · '))+'</small></span>'+
   '<span class="bd"><b>'+m.birth_day+' '+MON[m.birth_month-1]+'</b><small>'+label(m.u)+'</small></span></button><dl class="dt">'+dt+'</dl></div>';
 }
 function render(){
