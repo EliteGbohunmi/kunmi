@@ -2,16 +2,45 @@ import { neon } from '@neondatabase/serverless';
 
 const sql = neon(process.env.DATABASE_URL);
 const FOUNDER = (process.env.FOUNDER_EMAIL || 'oluwabukunmidurosomo@gmail.com').toLowerCase();
+const PREFIX = process.env.MEMBER_PREFIX || '27'; // member numbers look like 27-001, 27-002 ...
 const DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 const s = (v, n = 1500) => (v == null || String(v).trim() === '') ? null : String(v).trim().slice(0, n);
 const list = (v) => Array.isArray(v) ? (v.map(x => String(x).slice(0, 160)).slice(0, 16).join(', ') || null) : null;
+const wat = (d) => new Date(d).toLocaleString('en-GB', {
+  timeZone: 'Africa/Lagos', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+  hour: 'numeric', minute: '2-digit', hour12: true,
+});
 
-// Every question is required except these two.
+// Every question is required except the pronoun and the school or organisation.
 const REQUIRED_TEXT = ['full_name', 'preferred_name', 'city', 'focus', 'main_skill', 'current_project', 'social_link',
   'goal_12m', 'learn_three', 'hours_per_week', 'challenge', 'learning_style', 'worth_it', 'want_to_build',
   'projects_12m', 'can_offer', 'collab', 'wants_partner', 'heard_from', 'extra_note', 'question_for_kunmi'];
 const REQUIRED_LISTS = ['skills_wanted', 'availability', 'activities'];
+
+// Sends the member to your Google Sheet (see google-sheet-script.gs). Never blocks saving if it fails.
+async function pushToSheet(row) {
+  const url = process.env.SHEET_WEBHOOK_URL;
+  const secret = process.env.SHEET_SECRET;
+  if (!url || !secret) return;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 6000);
+  try {
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ secret, row }),
+      redirect: 'follow',
+      signal: ctrl.signal,
+    });
+    console.log('[sheet] status', r.status);
+  } catch (err) {
+    console.error('[sheet] failed:', err.message);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
@@ -33,9 +62,22 @@ export default async function handler(req, res) {
   }
 
   try {
-    const app = email === FOUNDER ? [1] : await sql`SELECT id FROM applications WHERE LOWER(email) = ${email} AND status = 'accepted' LIMIT 1`;
+    const app = email === FOUNDER
+      ? [{ whatsapp: null, country: null }]
+      : await sql`SELECT whatsapp, country FROM applications WHERE LOWER(email) = ${email} AND status = 'accepted' LIMIT 1`;
     if (app.length === 0) {
       return res.status(403).json({ error: 'We could not find a member with that email. Use the email you applied with.' });
+    }
+
+    // Keep the same member number if they already have one. Only new members use up a number.
+    const ex = await sql`SELECT member_code FROM members WHERE LOWER(email) = ${email} LIMIT 1`;
+    let code = ex.length ? ex[0].member_code : null;
+    if (!code) {
+      if (email === FOUNDER) code = `${PREFIX}-001`;
+      else {
+        const n = await sql`SELECT nextval('member_seq') AS n`;
+        code = `${PREFIX}-${String(n[0].n).padStart(3, '0')}`;
+      }
     }
 
     const saved = await sql`
@@ -44,13 +86,15 @@ export default async function handler(req, res) {
         city, org, focus, main_skill, current_project, social_link,
         goal_12m, learn_three, skills_wanted, hours_per_week, challenge, learning_style, worth_it,
         want_to_build, projects_12m, can_offer, collab,
-        wants_partner, availability, activities, heard_from, extra_note, question_for_kunmi
+        wants_partner, availability, activities, heard_from, extra_note, question_for_kunmi,
+        member_code, became_member_at
       ) VALUES (
         ${email}, ${s(b.full_name, 120)}, ${s(b.preferred_name, 60)}, ${s(b.pronoun, 60)}, ${day}, ${month}, ${true}, ${photo},
         ${s(b.city, 150)}, ${s(b.org, 200)}, ${s(b.focus)}, ${s(b.main_skill)}, ${s(b.current_project)}, ${s(b.social_link)},
         ${s(b.goal_12m)}, ${s(b.learn_three)}, ${list(b.skills_wanted)}, ${s(b.hours_per_week, 60)}, ${s(b.challenge)}, ${s(b.learning_style, 100)}, ${s(b.worth_it)},
         ${s(b.want_to_build)}, ${s(b.projects_12m)}, ${s(b.can_offer)}, ${s(b.collab, 20)},
-        ${s(b.wants_partner, 20)}, ${list(b.availability)}, ${list(b.activities)}, ${s(b.heard_from, 200)}, ${s(b.extra_note)}, ${s(b.question_for_kunmi)}
+        ${s(b.wants_partner, 20)}, ${list(b.availability)}, ${list(b.activities)}, ${s(b.heard_from, 200)}, ${s(b.extra_note)}, ${s(b.question_for_kunmi)},
+        ${code}, NOW()
       )
       ON CONFLICT ((LOWER(email))) DO UPDATE SET
         full_name = EXCLUDED.full_name, preferred_name = EXCLUDED.preferred_name, pronoun = EXCLUDED.pronoun,
@@ -62,10 +106,52 @@ export default async function handler(req, res) {
         worth_it = EXCLUDED.worth_it, want_to_build = EXCLUDED.want_to_build, projects_12m = EXCLUDED.projects_12m,
         can_offer = EXCLUDED.can_offer, collab = EXCLUDED.collab, wants_partner = EXCLUDED.wants_partner,
         availability = EXCLUDED.availability, activities = EXCLUDED.activities, heard_from = EXCLUDED.heard_from,
-        extra_note = EXCLUDED.extra_note, question_for_kunmi = EXCLUDED.question_for_kunmi, updated_at = NOW()
-      RETURNING id
+        extra_note = EXCLUDED.extra_note, question_for_kunmi = EXCLUDED.question_for_kunmi,
+        member_code = COALESCE(members.member_code, EXCLUDED.member_code),
+        became_member_at = COALESCE(members.became_member_at, EXCLUDED.became_member_at),
+        updated_at = NOW()
+      RETURNING member_code, became_member_at, updated_at
     `;
-    return res.status(200).json({ success: true, number: saved[0].id + 1 });
+    const m = saved[0];
+
+    await pushToSheet({
+      'Member No.': m.member_code,
+      'Became a member (WAT)': wat(m.became_member_at),
+      'Full name': s(b.full_name, 120),
+      'Preferred name': s(b.preferred_name, 60),
+      'Pronoun': s(b.pronoun, 60),
+      'Email': email,
+      'WhatsApp': app[0].whatsapp,
+      'Country (application)': app[0].country,
+      'Birthday': `${day} ${MONTHS[month - 1]}`,
+      'City & country': s(b.city, 150),
+      'School / organisation': s(b.org, 200),
+      'Current focus': s(b.focus),
+      'Skills & interests': s(b.main_skill),
+      'Working on': s(b.current_project),
+      'Social links': s(b.social_link),
+      '12-month goal': s(b.goal_12m),
+      'Three things to learn': s(b.learn_three),
+      'Skills to develop': list(b.skills_wanted),
+      'Hours per week': s(b.hours_per_week, 60),
+      'Biggest challenge': s(b.challenge),
+      'How they learn': s(b.learning_style, 100),
+      '“Worth it” in 12 months': s(b.worth_it),
+      'Wants to build': s(b.want_to_build),
+      'Projects in 12 months': s(b.projects_12m),
+      'Can offer': s(b.can_offer),
+      'Collaboration': s(b.collab, 20),
+      'Accountability partner': s(b.wants_partner, 20),
+      'Best times': list(b.availability),
+      'Activities': list(b.activities),
+      'Heard about SWK from': s(b.heard_from, 200),
+      'Anything else': s(b.extra_note),
+      'Question for Kunmi': s(b.question_for_kunmi),
+      'Photo': 'Yes',
+      'Last updated (WAT)': wat(m.updated_at),
+    });
+
+    return res.status(200).json({ success: true, code: m.member_code, became_at: m.became_member_at });
   } catch (err) {
     console.error('[profile] error:', err);
     return res.status(500).json({ error: 'Something went wrong. Please try again.' });
