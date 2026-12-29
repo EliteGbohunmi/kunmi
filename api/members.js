@@ -30,14 +30,14 @@ export default async function handler(req, res) {
         m.social_link, m.goal_12m, m.learn_three, m.skills_wanted, m.hours_per_week, m.challenge,
         m.learning_style, m.worth_it, m.want_to_build, m.projects_12m, m.can_offer, m.collab,
         m.wants_partner, m.availability, m.activities, m.heard_from, m.extra_note, m.question_for_kunmi,
-        m.created_at, a.whatsapp, a.country, (LOWER(m.email) = ${FOUNDER}) AS founder
+        m.created_at, m.member_code, m.became_member_at, a.whatsapp, a.country, (LOWER(m.email) = ${FOUNDER}) AS founder
       FROM members m
       LEFT JOIN applications a ON LOWER(a.email) = LOWER(m.email)
       ORDER BY m.created_at DESC
     `;
 
     if (req.query.format === 'csv') {
-      const cols = ['full_name', 'preferred_name', 'pronoun', 'email', 'whatsapp', 'country', 'city', 'birth_day', 'birth_month',
+      const cols = ['member_code', 'became_member_at', 'full_name', 'preferred_name', 'pronoun', 'email', 'whatsapp', 'country', 'city', 'birth_day', 'birth_month',
         'org', 'focus', 'main_skill', 'current_project', 'social_link', 'goal_12m', 'learn_three', 'skills_wanted',
         'hours_per_week', 'challenge', 'learning_style', 'worth_it', 'want_to_build', 'projects_12m', 'can_offer', 'collab',
         'wants_partner', 'availability', 'activities', 'heard_from', 'extra_note', 'question_for_kunmi', 'created_at'];
