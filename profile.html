@@ -165,6 +165,9 @@ input:focus,select:focus,textarea:focus{outline:0;border-bottom:2px solid var(--
 .fq>div{border-top:1px solid var(--bd);padding:16px 0 20px}
 .oth{display:none;margin-top:12px}.oth.on{display:block}
 .stp{margin-top:10px;font-weight:700;color:var(--pu)}
+.mem{margin:18px 0 4px;padding:18px 20px;border-radius:12px;background:#efe7f8}
+.mem p{margin:0;color:var(--mut)}.mem p strong{color:var(--ink)}
+.mem b{display:block;font:800 3rem var(--disp);letter-spacing:-.04em;line-height:1.05;color:var(--pu);margin:2px 0 6px}
 .done .tag{font:800 1.5rem var(--disp);letter-spacing:-.03em;margin-top:18px;color:var(--pu)}
 .hp{position:absolute;left:-9999px}
 footer{margin-top:64px;background:#140A2A;color:#fff;padding:44px 16px 24px}
@@ -315,7 +318,7 @@ function pv(){
  var day=+g('birth_day'),mon=+g('birth_month');
  var pn=g('preferred_name')||(g('full_name')||'').split(' ')[0];
  setT('pvD',day||'00');setT('pvM',mon?M[mon-1]:'Pick your date');setT('pvN',pn||'Your name');
- $('pvS').textContent=D.founder?'Founder of Start with Kunmi':'Start with Kunmi member';
+ $('pvS').textContent=D.code?'Member No. '+D.code:(D.founder?'Founder of Start with Kunmi':'Start with Kunmi member');
  $('tk').classList.toggle('fd',!!D.founder);$('pvL').textContent=D.founder?'Founder card':'Your member card';
  $('pvT').textContent=g('city');
  av($('pvA'),pn);if($('phAv'))av($('phAv'),pn);
@@ -421,11 +424,11 @@ function crown(x,cx,cy,rot,sc){x.save();x.translate(cx,cy);x.rotate(rot);x.scale
  x.fillStyle='#C400B8';rr(x,-120,-30,240,30,6);x.fill();[[-132,-112],[0,-132],[132,-112]].forEach(function(p){x.beginPath();x.arc(p[0],p[1],15,0,7);x.fillStyle='#fff';x.fill()});x.restore()}
 function sticker(x,t,px,py,rot,bg,fg){x.save();x.translate(px,py);x.rotate(rot);x.font='800 44px '+BF;var w=x.measureText(t).width+64;rr(x,-w/2,-44,w,88,14);x.fillStyle=bg;x.fill();x.fillStyle=fg;x.textAlign='center';x.fillText(t,0,15);x.restore()}
 function drawBadge(x,img){
- var W=1080,H=1350,F=!!D.founder,num=F?'0001':(D.number?pad(D.number):''),
+ var W=1080,H=1350,F=!!D.founder,num=D.code||(F?'27-001':''),since=D.becameAt?new Date(D.becameAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'',
  nm=F?'KUNMITHEGREAT':String(D.preferred_name||D.full_name||'').trim(),
  ink=F?'#fff':'#1C1038';
  x.fillStyle=F?'#140A2A':'#FFD23F';x.fillRect(0,0,W,H);
- bits(x,(D.number||7)*7+3,F?['#FFD23F','#F500E0','#fff']:['#4A0D8F','#F500E0','#fff','#1C1038']);
+ bits(x,(parseInt(String(num).replace(/\D/g,''),10)||7)*7+3,F?['#FFD23F','#F500E0','#fff']:['#4A0D8F','#F500E0','#fff','#1C1038']);
  if(LOGO){x.save();x.globalAlpha=F?.08:.1;x.drawImage(LOGO,640,830,560,560);x.restore()}
  var lx=70;if(logoMark(x,70,52,60))lx=148;wmk(x,lx,98,44,ink);
  x.textAlign='left';x.font='800 206px '+BF;x.fillStyle=ink;x.fillText(F?'The':'I’m a',66,336);
@@ -433,14 +436,15 @@ function drawBadge(x,img){
  if(F){polaroid(x,img,590,898,560,700,-.06,'#F500E0',nm,'The Pursuit of Mastery','#140A2A');crown(x,408,604,-.5,.62)}
  else polaroid(x,img,590,898,560,700,-.06,'#1C1038',nm,'Start with Kunmi member','#1C1038');
  sticker(x,num?'NO. '+num:(F?'FOUNDER':'MEMBER'),840,614,.12,F?'#FFD23F':'#F500E0',F?'#140A2A':'#fff');
- x.textAlign='left';x.fillStyle=F?'rgba(255,255,255,.7)':'rgba(28,16,56,.75)';x.font='500 32px "Archivo",system-ui,sans-serif';x.fillText(F?'Founder of Start with Kunmi':'I’m a member of Start with Kunmi',70,1330);
+ x.textAlign='left';x.fillStyle=F?'rgba(255,255,255,.7)':'rgba(28,16,56,.75)';x.font='500 32px "Archivo",system-ui,sans-serif';x.fillText(F?'Founder of Start with Kunmi'+(since?' · since '+since:''):'Member since '+(since||'2026')+' · Start with Kunmi',70,1330);
  grain(x,W,H,18);
 }
 function badge(cb){prep(function(img){var c=document.createElement('canvas');c.width=1080;c.height=1350;drawBadge(c.getContext('2d'),img);cb(c.toDataURL('image/png'))})}
 function done(){
  $('hd').style.display='none';$('pg').style.display='none';$('tk').classList.add('saved');pv();
  $('introp').innerHTML='<p>Your profile is saved. Download your badge below and share it anywhere.</p>';
- $('qs').innerHTML='<div class="q done swap"><h2>Thank you for taking the time to complete this form!</h2><p>We’re glad you’re here.</p><p>Remember, you don’t have to have everything figured out. You just need to be willing to start.</p><p class="tag">Learn. Build. Create. Become.</p><p>Welcome to Start With Kunmi.</p><div class="bw" id="bw"><p class="hint">Making your badge…</p></div><p class="hint">Here’s your '+(D.founder?'founder':'member')+' badge. It doesn’t show your birthday. On iPhone, press and hold the badge to save it.</p><div class="acts"><button class="btn" id="dl" type="button" disabled><span>Download my badge</span>'+DL+'</button><a class="btn alt" href="'+SITE+'">Back to the site</a></div></div>';
+ var when=D.becameAt?new Date(D.becameAt).toLocaleString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Africa/Lagos'}).replace(/,/g,'')+' (WAT)':'';
+ $('qs').innerHTML='<div class="q done swap"><h2>Thank you for taking the time to complete this form!</h2>'+(D.code?'<div class="mem"><p>Your member number</p><b>'+esc(D.code)+'</b>'+(when?'<p>You officially became a member of Start With Kunmi on <strong>'+esc(when)+'</strong>.</p>':'')+'</div>':'')+'<p>We’re glad you’re here.</p><p>Remember, you don’t have to have everything figured out. You just need to be willing to start.</p><p class="tag">Learn. Build. Create. Become.</p><p>Welcome to Start With Kunmi.</p><div class="bw" id="bw"><p class="hint">Making your badge…</p></div><p class="hint">Here’s your '+(D.founder?'founder':'member')+' badge. It doesn’t show your birthday. On iPhone, press and hold the badge to save it.</p><div class="acts"><button class="btn" id="dl" type="button" disabled><span>Download my badge</span>'+DL+'</button><a class="btn alt" href="'+SITE+'">Back to the site</a></div></div>';
  $('tk').scrollIntoView({behavior:'smooth',block:'start'});confetti();
  badge(function(url){
   $('bw').innerHTML='<img class="bdg" alt="Your Start With Kunmi badge" src="'+url+'">';
@@ -466,7 +470,7 @@ function next(){
  var P=payload();P.website=$('website').value;
  fetch('/api/profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(P)})
  .then(function(r){return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}return{ok:r.ok,j:j,s:r.status}})})
- .then(function(x){if(!x.j)throw new Error('We couldn’t reach the server (code '+x.s+'). Please try again in a few minutes.');if(!x.ok)throw new Error(x.j.error||'Something went wrong. Try again.');D.number=x.j.number;done()})
+ .then(function(x){if(!x.j)throw new Error('We couldn’t reach the server (code '+x.s+'). Please try again in a few minutes.');if(!x.ok)throw new Error(x.j.error||'Something went wrong. Try again.');D.code=x.j.code;D.becameAt=x.j.became_at;done()})
  .catch(function(e){b.disabled=false;b.firstChild.textContent='Submit';$('err').textContent=e.message||'Something went wrong. Try again.'});
 }
 $('qs').addEventListener('input',pv);$('qs').addEventListener('change',pv);
