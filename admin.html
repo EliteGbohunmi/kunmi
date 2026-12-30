@@ -1569,6 +1569,7 @@ function loadMembers(pw){
   if(!x.j||!x.j.members)throw new Error('Could not load members (code '+x.r.status+').');
   PW=pw
   ALL=x.j.members.map(function(m){m.u=until(m.birth_day,m.birth_month);return m});
+  window.unifiedMemberCount=ALL.length;
   $('memCsv').href='/api/members?format=csv&code='+encodeURIComponent(pw);render();
  }).catch(function(e){$('memList').innerHTML='<div class="empty"><h2>Members could not be loaded.</h2><p>'+esc(e.message)+'</p></div>';});
 }
