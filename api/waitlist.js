@@ -96,7 +96,7 @@ export default async function handler(req) {
   if (name.length > 120 || email.length > 254 || whatsapp.length > 40 || country.length > 100) {
     return json({ error: 'One or more fields are too long.' }, 400);
   }
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return json({ error: 'Please enter a valid email address.' }, 400);
   }
 
