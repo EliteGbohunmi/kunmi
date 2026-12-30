@@ -597,7 +597,7 @@ table.leads td.td-muted{
     <div class="section-switch" id="sectionSwitch" role="tablist" aria-label="Dashboard section"><button type="button" class="is-active" data-section="applications">Applications</button><button type="button" data-section="waitlist">Waitlist <span id="waitlistCount">0</span></button></div>
 
     <div class="stat-hero" id="applicationsStat">
-      <div class="stat-hero-label">Applications received</div>
+      <div class="stat-hero-label" id="statHeroLabel">Applications received</div>
       <div class="stat-hero-row">
         <div class="stat-num" id="countNum">0</div>
         <span class="stat-new-pill is-empty" id="newPill">0 new</span>
@@ -706,6 +706,7 @@ table.leads td.td-muted{
   var sectionSwitch = el('sectionSwitch'), waitlistPanel = el('waitlistPanel');
   var waitlistBody = el('waitlistBody'), waitlistEmpty = el('waitlistEmpty');
   var waitlistCount = el('waitlistCount'), dashSectionName = el('dashSectionName');
+  var statHeroLabel = el('statHeroLabel');
   var applicationsStat = el('applicationsStat'), applicationsSearch = el('applicationsSearch');
   var applicationsViewRow = el('applicationsViewRow'), applicationsFilters = el('applicationsFilters');
   var activeSection = 'applications', waitlistRows = [];
@@ -1359,6 +1360,7 @@ table.leads td.td-muted{
     });
     waitlistPanel.classList.toggle('view-hidden', showApps);
     dashSectionName.textContent = showApps ? 'Applications' : 'Waitlist';
+    statHeroLabel.textContent = showApps ? 'Applications received' : 'Waitlist entries';
     if (showApps) {
       updateHeader();
       if (currentView === 'table') loadTable(); else render();
