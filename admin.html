@@ -1355,7 +1355,7 @@ table.leads td.td-muted{
       b.classList.toggle('is-active', b === btn);
     });
     var showApps = activeSection === 'applications';
-    [applicationsStat, applicationsSearch, applicationsViewRow, applicationsFilters, cardsView, tableView, loadMoreWrap].forEach(function(node){
+    [applicationsSearch, applicationsViewRow, applicationsFilters, cardsView, tableView, loadMoreWrap].forEach(function(node){
       if (node) node.classList.toggle('view-hidden', !showApps);
     });
     waitlistPanel.classList.toggle('view-hidden', showApps);
