@@ -3504,6 +3504,7 @@ window.SWK_COUNTRY_CODE = (function(){
     var sec=document.createElement('section');
     sec.id='waitlist';
     sec.className='register-section';
+    sec.style.display='none';
 
     sec.innerHTML=
       '<div class="wrap" style="width:100%;max-width:1180px;margin-inline:auto;padding-inline:5vw">'+
@@ -3584,7 +3585,7 @@ window.SWK_COUNTRY_CODE = (function(){
               '</svg>'+
             '</span>'+
             '<h2>'+(x.j.duplicate?'You’re already <em>on the list.</em>':'You’re on the <em>waitlist.</em>')+'</h2>'+
-            '<p class="lede">We’ll reach out on WhatsApp when spots open in January.</p>'+
+            '<p class="lede">We’ve received your details. If you’re a fit for Start With Kunmi, we’ll contact you by email.</p>'+
           '</div>';
 
         sec.querySelector('#wlNote').textContent=''
@@ -3614,6 +3615,9 @@ window.SWK_COUNTRY_CODE = (function(){
 
     if(cd&&!isClosed)cd.textContent=fmt(CLOSE-Date.now());
 
+    var waitlistSection=q('#waitlist');
+    if(waitlistSection)waitlistSection.style.display=isClosed?'block':'none';
+
     var h=q('#wlH'),
         p=q('#wlP'),
         note=q('#wlNote');
@@ -3626,8 +3630,8 @@ window.SWK_COUNTRY_CODE = (function(){
         :'Not ready yet? <em>Join the waitlist.</em>';
 
       p.textContent=isClosed
-        ?'Spots open again in January. Leave your details and we’ll reach out on WhatsApp as soon as they do.'
-        :'Applications close at midnight on 31 December. If you’d rather join from January, leave your details and we’ll reach out when spots open.';
+        ?'Leave your details and we’ll review them. If it’s a fit, we’ll contact you by email.'
+        :'Applications close at midnight on 31 December. The waitlist opens after applications close.';
 
       if(note)note.textContent=isClosed?'':'Closes in: '+fmt(CLOSE-Date.now());
     }
@@ -3646,11 +3650,20 @@ window.SWK_COUNTRY_CODE = (function(){
         if(e)e.style.display='none'
       });
 
-      qa('[data-scroll-to-form],a[href="#register"]').forEach(function(a){
+      qa('[data-scroll-to-form],a[href="#register"],a[href="#apply"]').forEach(function(a){
         a.setAttribute('href','#waitlist');
-        retext(a,'Start your application','Join the waitlist');
-        retext(a,'Apply to join','Join the waitlist');
-        retext(a,'Apply','Waitlist')
+        retext(a,'Start your application','Join Our Waitlist');
+        retext(a,'Apply to join','Join Our Waitlist');
+        retext(a,'Apply Now','Join Our Waitlist');
+        retext(a,'Join Us','Join Our Waitlist');
+        retext(a,'Apply','Join Our Waitlist');
+      });
+      qa('a,button').forEach(function(a){
+        var label=(a.textContent||'').trim();
+        if(/^(apply now|apply|join us|start your application|apply to join)$/i.test(label)){
+          retext(a,label,'Join Our Waitlist');
+          if(a.tagName==='A')a.setAttribute('href','#waitlist');
+        }
       });
     }
   }
