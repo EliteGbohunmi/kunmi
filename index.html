@@ -3122,190 +3122,582 @@ window.SWK_COUNTRY_CODE = (function(){
 })();
 </script>
 
+  
 <!-- START WITH KUNMI: reviews, countdown and waitlist.
      Paste this whole block into index.html, just before the closing </body> tag. -->
+
 <style>
-.swk-rv-sec .swk-top{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap}
-.swk-pause{padding:.55rem 1rem;border:1px solid var(--border,#E8E4DC);border-radius:10px;background:#fff;font:500 .78rem var(--font-body,inherit);color:var(--muted,#6E6660);cursor:pointer;margin-bottom:5rem}
-.swk-pause:hover{border-color:var(--accent,#4A0D8F);color:var(--ink,#0F0F0F)}
-.swk-rv{position:relative;overflow:hidden;margin-top:-2.5rem}
-.swk-rv:before,.swk-rv:after{content:'';position:absolute;top:0;bottom:0;width:min(16vw,150px);z-index:3;pointer-events:none;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
-.swk-rv:before{left:0;background:linear-gradient(90deg,#fff 5%,rgba(255,255,255,0));-webkit-mask-image:linear-gradient(90deg,#000 35%,transparent);mask-image:linear-gradient(90deg,#000 35%,transparent)}
-.swk-rv:after{right:0;background:linear-gradient(270deg,#fff 5%,rgba(255,255,255,0));-webkit-mask-image:linear-gradient(270deg,#000 35%,transparent);mask-image:linear-gradient(270deg,#000 35%,transparent)}
-.swk-row{overflow:hidden;padding:8px 0}
-.swk-row+.swk-row{margin-top:6px}
-.swk-track{display:flex;gap:18px;width:max-content;padding-right:18px;animation:swkL 70s linear infinite}
-.swk-row.r .swk-track{animation-name:swkR;animation-duration:78s}
-@keyframes swkL{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-@keyframes swkR{from{transform:translateX(-50%)}to{transform:translateX(0)}}
-.swk-rv:hover .swk-track,.swk-paused .swk-track{animation-play-state:paused}
-.swk-card{flex:0 0 auto;width:330px;padding:22px;background:#fff;border:1px solid var(--border,#E8E4DC);border-radius:var(--radius,15px);box-shadow:0 2px 4px rgba(28,16,56,.03),0 14px 30px -20px rgba(28,16,56,.2)}
-.swk-who{display:flex;align-items:center;gap:12px}
-.swk-who img{width:46px;height:46px;border-radius:50%;object-fit:cover;background:#DFE5E7;flex:0 0 auto}
-.swk-who b{display:block;font:700 .98rem var(--font-display,inherit);letter-spacing:-.01em;line-height:1.2}
-.swk-who small{color:var(--muted,#6E6660);font-size:.8rem}
-.swk-card p{margin-top:14px;font-size:.95rem;line-height:1.65;color:var(--ink,#0F0F0F)}
-@media(max-width:600px){.swk-card{width:272px;padding:18px}.swk-pause{margin-bottom:3.5rem}.swk-rv{margin-top:-1.5rem}}
-@media(prefers-reduced-motion:reduce){.swk-track{animation:none}.swk-row{overflow-x:auto}}
-#swkCd{font-variant-numeric:tabular-nums}
-.swk-wl-note{margin-top:14px;font-size:.88rem;color:var(--muted,#6E6660);text-align:center}
+.swk-rv-sec .swk-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
+  gap:1rem;
+  flex-wrap:wrap
+}
+
+.swk-pause{
+  padding:.55rem 1rem;
+  border:1px solid var(--border,#E8E4DC);
+  border-radius:10px;
+  background:#fff;
+  font:500 .78rem var(--font-body,inherit);
+  color:var(--muted,#6E6660);
+  cursor:pointer;
+  margin-bottom:5rem
+}
+
+.swk-pause:hover{
+  border-color:var(--accent,#4A0D8F);
+  color:var(--ink,#0F0F0F)
+}
+
+.swk-rv{
+  position:relative;
+  overflow:hidden;
+  margin-top:-2.5rem
+}
+
+.swk-rv:before,.swk-rv:after{
+  content:'';
+  position:absolute;
+  top:0;
+  bottom:0;
+  width:min(16vw,150px);
+  z-index:3;
+  pointer-events:none;
+  -webkit-backdrop-filter:blur(7px);
+  backdrop-filter:blur(7px)
+}
+
+.swk-rv:before{
+  left:0;
+  background:linear-gradient(90deg,#fff 5%,rgba(255,255,255,0));
+  -webkit-mask-image:linear-gradient(90deg,#000 35%,transparent);
+  mask-image:linear-gradient(90deg,#000 35%,transparent)
+}
+
+.swk-rv:after{
+  right:0;
+  background:linear-gradient(270deg,#fff 5%,rgba(255,255,255,0));
+  -webkit-mask-image:linear-gradient(270deg,#000 35%,transparent);
+  mask-image:linear-gradient(270deg,#000 35%,transparent)
+}
+
+.swk-row{
+  overflow:hidden;
+  padding:8px 0
+}
+
+.swk-row+.swk-row{
+  margin-top:6px
+}
+
+.swk-track{
+  display:flex;
+  align-items:flex-start;
+  gap:18px;
+  width:max-content;
+  padding-right:18px;
+  animation:swkL 70s linear infinite
+}
+
+.swk-row.r .swk-track{
+  animation-name:swkR;
+  animation-duration:78s
+}
+
+@keyframes swkL{
+  from{transform:translateX(0)}
+  to{transform:translateX(-50%)}
+}
+
+@keyframes swkR{
+  from{transform:translateX(-50%)}
+  to{transform:translateX(0)}
+}
+
+.swk-rv:hover .swk-track,
+.swk-paused .swk-track{
+  animation-play-state:paused
+}
+
+/* REVIEW CARD */
+.swk-card{
+  box-sizing:border-box;
+  flex:0 0 auto;
+  width:330px;
+  height:auto;
+  min-height:280px;
+  max-height:330px;
+  padding:22px;
+  background:#fff;
+  border:1px solid var(--border,#E8E4DC);
+  border-radius:var(--radius,15px);
+  box-shadow:0 2px 4px rgba(28,16,56,.03),0 14px 30px -20px rgba(28,16,56,.2);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden
+}
+
+.swk-who{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex-shrink:0
+}
+
+.swk-who img{
+  width:46px;
+  height:46px;
+  border-radius:50%;
+  object-fit:cover;
+  background:#DFE5E7;
+  flex:0 0 auto
+}
+
+.swk-who b{
+  display:block;
+  font:700 .98rem var(--font-display,inherit);
+  letter-spacing:-.01em;
+  line-height:1.2
+}
+
+.swk-who small{
+  color:var(--muted,#6E6660);
+  font-size:.8rem
+}
+
+/* REVIEW TEXT AND SCROLL INDICATOR */
+.swk-review-wrap{
+  position:relative;
+  flex-shrink:0;
+  overflow:hidden;
+  margin-top:14px
+}
+
+.swk-review-wrap p{
+  margin:0;
+  max-height:224px;
+  overflow-y:auto;
+  padding-bottom:25px;
+  font-size:.95rem;
+  line-height:1.65;
+  color:var(--ink,#0F0F0F);
+  scrollbar-width:thin;
+  scrollbar-color:#C8C2CC transparent
+}
+
+.swk-scroll-hint{
+  position:absolute;
+  bottom:0;
+  right:0;
+  padding:5px 8px;
+  font-size:.7rem;
+  color:var(--muted,#6E6660);
+  background:rgba(255,255,255,.96);
+  pointer-events:none;
+  border-radius:6px
+}
+
+@media(max-width:600px){
+  .swk-card{
+    width:272px;
+    padding:18px
+  }
+
+  .swk-review-wrap p{
+    max-height:232px
+  }
+
+  .swk-pause{
+    margin-bottom:3.5rem
+  }
+
+  .swk-rv{
+    margin-top:-1.5rem
+  }
+}
+
+@media(prefers-reduced-motion:reduce){
+  .swk-track{animation:none}
+  .swk-row{overflow-x:auto}
+}
+
+#swkCd{
+  font-variant-numeric:tabular-nums
+}
+
+.swk-wl-note{
+  margin-top:14px;
+  font-size:.88rem;
+  color:var(--muted,#6E6660);
+  text-align:center
+}
 </style>
+
 <script>
 (function(){
-  /* ====== EDIT HERE: the 10 review cards ======
-     n = name, r = what to show under the name, t = their words, i = photo link (leave '' for the blank face) */
+
+  /* ====== REVIEW CARDS ====== */
+
   var REVIEWS=[
-  {
-    n:'Jesutofunmi',
-    r:'Member of SWK',
-    t:'For me, the 12-day challenge was a period of intentional preparation, reflection, and realignment ahead of 2027. I went into it with specific objectives across my spiritual life, academics, finances, physical well-being, and mental development, and I\'m grateful that I was able to accomplish everything I set out to do. Beyond the tasks themselves, it gave me an opportunity to evaluate myself honestly, identify areas that needed improvement, establish clearer priorities, and become more intentional about the person I\'m becoming. It was a worthwhile experience, and I\'m looking forward to building on the foundation I\'ve established!',
-    i:''
-  },
-  {
-    n:'Isaac',
-    r:'Member of SWK',
-    t:'To be honest, the 12 Days Challenge showed me the importance of a community where people "do". It was easier to do stuff, and not just think about it or wish I did. While I did not tick off everything I wanted to do, it made me confident that I could do, with the right system. Thank you, Kunmi for this community.',
-    i:''
-  },
-  {
-    n:'Anointed',
-    r:'Member of SWK',
-    t:'The 12 Days to Christmas Challenge was an interesting experience for me. One thing I particularly appreciate about the challenge is how it pushed me to do more, especially when it came to creating and putting myself out there. In fact, it was during this challenge that I got the idea to start my 40 Posts in 17 Days Challenge on Instagram. Through conversations from people in the community and when Kunmi talked about Volume and I got the encouragement to give it a shot. Another thing I learnt was the importance of having a good community around you. Sometimes, seeing other people share what they\'ve been working on makes you want to do more yourself. You don\'t necessarily want to be left behind. And whenever we were asked to share our progress, I always wanted to have something to show. I wanted to be able to say, "I\'ve done this too." That, for me, was accountability. The challenge pushed me to try different things, take action on ideas I might otherwise have postponed, and do things I probably wouldn\'t have done on my own. Overall, I\'m glad I participated. More than anything, it reminded me that the people you surround yourself with can influence how much you do and how far you\'re willing to push yourself.',
-    i:''
-  },
-  {
-    n:'SWKite name',
-    r:'Member of SWK',
-    t:'Add what they said about the 12 Days to Christmas Challenge here.',
-    i:''
-  },
-  {
-    n:'SWKite name',
-    r:'Member of SWK',
-    t:'Add what they said about the 12 Days to Christmas Challenge here.',
-    i:''
-  },
-  {
-    n:'SWKite name',
-    r:'Member of SWK',
-    t:'Add what they said about the 12 Days to Christmas Challenge here.',
-    i:''
-  },
-  {
-    n:'SWKite name',
-    r:'Member of SWK',
-    t:'Add what they said about the 12 Days to Christmas Challenge here.',
-    i:''
-  },
-  {
-    n:'SWKite name',
-    r:'Member of SWK',
-    t:'Add what they said about the 12 Days to Christmas Challenge here.',
-    i:''
-  },
-  {
-    n:'SWKite name',
-    r:'Member of SWK',
-    t:'Add what they said about the 12 Days to Christmas Challenge here.',
-    i:''
-  },
-  {
-    n:'SWKite name',
-    r:'Member of SWK',
-    t:'Add what they said about the 12 Days to Christmas Challenge here.',
-    i:''
-  }
-];
+    {
+      n:'Jesutofunmi',
+      r:'Member of SWK',
+      t:'For me, the 12-day challenge was a period of intentional preparation, reflection, and realignment ahead of 2027. I went into it with specific objectives across my spiritual life, academics, finances, physical well-being, and mental development, and I\'m grateful that I was able to accomplish everything I set out to do. Beyond the tasks themselves, it gave me an opportunity to evaluate myself honestly, identify areas that needed improvement, establish clearer priorities, and become more intentional about the person I\'m becoming. It was a worthwhile experience, and I\'m looking forward to building on the foundation I\'ve established!',
+      i:''
+    },
+    {
+      n:'Isaac',
+      r:'Member of SWK',
+      t:'To be honest, the 12 Days Challenge showed me the importance of a community where people "do". It was easier to do stuff, and not just think about it or wish I did. While I did not tick off everything I wanted to do, it made me confident that I could do, with the right system. Thank you, Kunmi for this community.',
+      i:''
+    },
+    {
+      n:'Anointed',
+      r:'Member of SWK',
+      t:'The 12 Days to Christmas Challenge was an interesting experience for me. One thing I particularly appreciate about the challenge is how it pushed me to do more, especially when it came to creating and putting myself out there. In fact, it was during this challenge that I got the idea to start my 40 Posts in 17 Days Challenge on Instagram. Through conversations from people in the community and when Kunmi talked about Volume and I got the encouragement to give it a shot. Another thing I learnt was the importance of having a good community around you. Sometimes, seeing other people share what they\'ve been working on makes you want to do more yourself. You don\'t necessarily want to be left behind. And whenever we were asked to share our progress, I always wanted to have something to show. I wanted to be able to say, "I\'ve done this too." That, for me, was accountability. The challenge pushed me to try different things, take action on ideas I might otherwise have postponed, and do things I probably wouldn\'t have done on my own. Overall, I\'m glad I participated. More than anything, it reminded me that the people you surround yourself with can influence how much you do and how far you\'re willing to push yourself.',
+      i:''
+    },
+    {
+      n:'SWKite name',
+      r:'Member of SWK',
+      t:'Add what they said about the 12 Days to Christmas Challenge here.',
+      i:''
+    },
+    {
+      n:'SWKite name',
+      r:'Member of SWK',
+      t:'Add what they said about the 12 Days to Christmas Challenge here.',
+      i:''
+    },
+    {
+      n:'SWKite name',
+      r:'Member of SWK',
+      t:'Add what they said about the 12 Days to Christmas Challenge here.',
+      i:''
+    },
+    {
+      n:'SWKite name',
+      r:'Member of SWK',
+      t:'Add what they said about the 12 Days to Christmas Challenge here.',
+      i:''
+    },
+    {
+      n:'SWKite name',
+      r:'Member of SWK',
+      t:'Add what they said about the 12 Days to Christmas Challenge here.',
+      i:''
+    },
+    {
+      n:'SWKite name',
+      r:'Member of SWK',
+      t:'Add what they said about the 12 Days to Christmas Challenge here.',
+      i:''
+    },
+    {
+      n:'SWKite name',
+      r:'Member of SWK',
+      t:'Add what they said about the 12 Days to Christmas Challenge here.',
+      i:''
+    }
+  ];
+
   /* Applications close at midnight on 31 December (Lagos time). */
   var CLOSE=new Date('2027-01-01T00:00:00+01:00').getTime();
 
   var DUMMY="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%23DFE5E7'/%3E%3Ccircle cx='24' cy='19' r='8' fill='%23fff'/%3E%3Cpath d='M8 48c0-10 7-17 16-17s16 7 16 17z' fill='%23fff'/%3E%3C/svg%3E";
-  var q=function(s){return document.querySelector(s)},qa=function(s){return [].slice.call(document.querySelectorAll(s))};
-  function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+
+  var q=function(s){return document.querySelector(s)},
+      qa=function(s){return [].slice.call(document.querySelectorAll(s))};
+
+  function esc(v){
+    return String(v==null?'':v)
+      .replace(/&/g,'&amp;')
+      .replace(/</g,'&lt;')
+      .replace(/"/g,'&quot;')
+  }
+
   function closed(){return Date.now()>=CLOSE}
   function pad(n){return ('0'+n).slice(-2)}
-  function fmt(ms){var s=Math.max(0,Math.floor(ms/1e3)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return (d?d+'d ':'')+pad(h)+'h '+pad(m)+'m '+pad(s%60)+'s'}
+
+  function fmt(ms){
+    var s=Math.max(0,Math.floor(ms/1e3)),
+        d=Math.floor(s/86400),
+        h=Math.floor(s%86400/3600),
+        m=Math.floor(s%3600/60);
+
+    return (d?d+'d ':'')+pad(h)+'h '+pad(m)+'m '+pad(s%60)+'s'
+  }
 
   /* ---------- reviews ---------- */
-  function card(r){return '<article class="swk-card"><div class="swk-who"><img loading="lazy" alt="" src="'+esc(r.i||DUMMY)+'"><div><b>'+esc(r.n)+'</b><small>'+esc(r.r)+'</small></div></div><p>'+esc(r.t)+'</p></article>'}
-  function row(list,cls){var h=list.map(card).join('');return '<div class="swk-row'+(cls?' '+cls:'')+'"><div class="swk-track">'+h+h+'</div></div>'}
+
+  function card(r){
+    return '<article class="swk-card">'+
+      '<div class="swk-who">'+
+        '<img loading="lazy" alt="" src="'+esc(r.i||DUMMY)+'">'+
+        '<div><b>'+esc(r.n)+'</b><small>'+esc(r.r)+'</small></div>'+
+      '</div>'+
+      '<div class="swk-review-wrap">'+
+        '<p>'+esc(r.t)+'</p>'+
+        '<span class="swk-scroll-hint">Scroll to read more ↓</span>'+
+      '</div>'+
+    '</article>';
+  }
+
+  function row(list,cls){
+    var h=list.map(card).join('');
+    return '<div class="swk-row'+(cls?' '+cls:'')+'"><div class="swk-track">'+h+h+'</div></div>'
+  }
+
   function reviews(){
-    var sec=document.createElement('section');sec.className='sec sec-white sec-md swk-rv-sec';sec.id='reviews';
+    var sec=document.createElement('section');
+    sec.className='sec sec-white sec-md swk-rv-sec';
+    sec.id='reviews';
+
     var half=Math.ceil(REVIEWS.length/2);
-    sec.innerHTML='<div class="sec-inner"><div class="swk-top"><div class="sec-head" style="margin-bottom:0"><p class="eyebrow">SWKites say</p><h2>What SWKites <em>are saying.</em></h2><p class="lede">Here are what some SWKites have to say about the just concluded 12 days of Christmas.</p></div><button class="swk-pause" type="button" aria-pressed="false">Pause motion</button></div></div>'+
-      '<div class="swk-rv">'+row(REVIEWS.slice(0,half),'')+row(REVIEWS.slice(half),'r')+'</div>';
-    var before=q('#invite')||q('footer');before.parentNode.insertBefore(sec,before);
-    var b=sec.querySelector('.swk-pause');b.onclick=function(){var p=sec.classList.toggle('swk-paused');b.textContent=p?'Play motion':'Pause motion';b.setAttribute('aria-pressed',p)};
+
+    sec.innerHTML=
+      '<div class="sec-inner">'+
+        '<div class="swk-top">'+
+          '<div class="sec-head" style="margin-bottom:0">'+
+            '<p class="eyebrow">SWKites say</p>'+
+            '<h2>What SWKites <em>are saying.</em></h2>'+
+            '<p class="lede">Here is what some SWKites have to say about the just concluded 12 Days to Christmas Challenge.</p>'+
+          '</div>'+
+          '<button class="swk-pause" type="button" aria-pressed="false">Pause motion</button>'+
+        '</div>'+
+      '</div>'+
+      '<div class="swk-rv">'+
+        row(REVIEWS.slice(0,half),'')+
+        row(REVIEWS.slice(half),'r')+
+      '</div>';
+
+    var before=q('#invite')||q('footer');
+    before.parentNode.insertBefore(sec,before);
+
+    var b=sec.querySelector('.swk-pause');
+
+    b.onclick=function(){
+      var p=sec.classList.toggle('swk-paused');
+      b.textContent=p?'Play motion':'Pause motion';
+      b.setAttribute('aria-pressed',p)
+    };
+
+    /* Hide the scroll hint when the review fits without scrolling. */
+    qa('.swk-review-wrap').forEach(function(w){
+      var p=w.querySelector('p');
+      var hint=w.querySelector('.swk-scroll-hint');
+
+      function check(){
+        hint.style.display=p.scrollHeight>p.clientHeight+2?'block':'none';
+      }
+
+      check();
+      window.addEventListener('resize',check);
+    });
   }
 
   /* ---------- waitlist ---------- */
+
   function waitlist(){
-    var sec=document.createElement('section');sec.id='waitlist';sec.className='register-section';
-    sec.innerHTML='<div class="wrap" style="width:100%;max-width:1180px;margin-inline:auto;padding-inline:5vw"><div class="form-section-head"><h2 id="wlH"></h2><p id="wlP"></p></div>'+
-     '<div class="form-card" id="wlCard"><form id="wlForm" novalidate><div class="step-body">'+
-     '<div class="form-field"><label for="wl-name">Full name <span class="req">*</span></label><input id="wl-name" class="input" type="text" autocomplete="name" placeholder="e.g. Adebayo Johnson"></div>'+
-     '<div class="form-field"><label for="wl-email">Email address <span class="req">*</span></label><input id="wl-email" class="input" type="email" autocomplete="email" placeholder="you@example.com"></div>'+
-     '<div class="form-field"><label for="wl-wa">WhatsApp number <span class="req">*</span></label><input id="wl-wa" class="input" type="tel" autocomplete="tel" placeholder="Include your country code, e.g. +234 801 234 5678"></div>'+
-     '<div class="form-field"><label for="wl-country">Country <span class="req">*</span></label><input id="wl-country" class="input" type="text" autocomplete="country-name" placeholder="e.g. Nigeria"></div>'+
-     '<div class="form-field"><label for="wl-why">What do you hope to get out of SWK? <span class="opt">(optional)</span></label><textarea id="wl-why" class="input" rows="3" placeholder="One or two lines is fine."></textarea></div>'+
-     '</div><div class="honeypot" aria-hidden="true"><input type="text" id="wl-website" tabindex="-1" autocomplete="off"></div>'+
-     '<p id="wlErr" class="form-error hidden" role="alert"></p>'+
-     '<div class="form-actions" style="justify-content:flex-end"><button type="submit" class="btn btn-primary" id="wlBtn">Join the waitlist</button></div></form></div>'+
-     '<p class="swk-wl-note" id="wlNote"></p></div>';
-    var foot=q('footer.footer')||q('footer');foot.parentNode.insertBefore(sec,foot);
-    var form=sec.querySelector('#wlForm'),err=sec.querySelector('#wlErr'),btn=sec.querySelector('#wlBtn'),busy=false;
-    function bad(m){err.textContent=m;err.classList.remove('hidden')}
+    var sec=document.createElement('section');
+    sec.id='waitlist';
+    sec.className='register-section';
+
+    sec.innerHTML=
+      '<div class="wrap" style="width:100%;max-width:1180px;margin-inline:auto;padding-inline:5vw">'+
+        '<div class="form-section-head"><h2 id="wlH"></h2><p id="wlP"></p></div>'+
+        '<div class="form-card" id="wlCard">'+
+          '<form id="wlForm" novalidate>'+
+            '<div class="step-body">'+
+              '<div class="form-field"><label for="wl-name">Full name <span class="req">*</span></label><input id="wl-name" class="input" type="text" autocomplete="name" placeholder="e.g. Adebayo Johnson"></div>'+
+              '<div class="form-field"><label for="wl-email">Email address <span class="req">*</span></label><input id="wl-email" class="input" type="email" autocomplete="email" placeholder="you@example.com"></div>'+
+              '<div class="form-field"><label for="wl-wa">WhatsApp number <span class="req">*</span></label><input id="wl-wa" class="input" type="tel" autocomplete="tel" placeholder="Include your country code, e.g. +234 801 234 5678"></div>'+
+              '<div class="form-field"><label for="wl-country">Country <span class="req">*</span></label><input id="wl-country" class="input" type="text" autocomplete="country-name" placeholder="e.g. Nigeria"></div>'+
+              '<div class="form-field"><label for="wl-why">What do you hope to get out of SWK? <span class="opt">(optional)</span></label><textarea id="wl-why" class="input" rows="3" placeholder="One or two lines is fine."></textarea></div>'+
+            '</div>'+
+            '<div class="honeypot" aria-hidden="true"><input type="text" id="wl-website" tabindex="-1" autocomplete="off"></div>'+
+            '<p id="wlErr" class="form-error hidden" role="alert"></p>'+
+            '<div class="form-actions" style="justify-content:flex-end"><button type="submit" class="btn btn-primary" id="wlBtn">Join the waitlist</button></div>'+
+          '</form>'+
+        '</div>'+
+        '<p class="swk-wl-note" id="wlNote"></p>'+
+      '</div>';
+
+    var foot=q('footer.footer')||q('footer');
+    foot.parentNode.insertBefore(sec,foot);
+
+    var form=sec.querySelector('#wlForm'),
+        err=sec.querySelector('#wlErr'),
+        btn=sec.querySelector('#wlBtn'),
+        busy=false;
+
+    function bad(m){
+      err.textContent=m;
+      err.classList.remove('hidden')
+    }
+
     form.addEventListener('submit',function(e){
-      e.preventDefault();if(busy)return;err.classList.add('hidden');
-      var v={name:sec.querySelector('#wl-name').value.trim(),email:sec.querySelector('#wl-email').value.trim(),whatsapp:sec.querySelector('#wl-wa').value.trim(),country:sec.querySelector('#wl-country').value.trim(),interest:sec.querySelector('#wl-why').value.trim(),website:sec.querySelector('#wl-website').value};
+      e.preventDefault();
+      if(busy)return;
+      err.classList.add('hidden');
+
+      var v={
+        name:sec.querySelector('#wl-name').value.trim(),
+        email:sec.querySelector('#wl-email').value.trim(),
+        whatsapp:sec.querySelector('#wl-wa').value.trim(),
+        country:sec.querySelector('#wl-country').value.trim(),
+        interest:sec.querySelector('#wl-why').value.trim(),
+        website:sec.querySelector('#wl-website').value
+      };
+
       if(v.name.length<3)return bad('Please enter your full name.');
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email))return bad('That email address doesn’t look right.');
       if(v.whatsapp.replace(/\D/g,'').length<7)return bad('Please enter your WhatsApp number with your country code.');
       if(!v.country)return bad('Please enter your country.');
-      busy=true;btn.disabled=true;btn.textContent='Joining…';
-      fetch('/api/waitlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(v)})
-      .then(function(r){return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(x){}return{ok:r.ok,j:j}})})
-      .then(function(x){if(!x.ok||!x.j)throw new Error((x.j&&x.j.error)||'Something went wrong. Please try again.');
-        sec.querySelector('#wlCard').innerHTML='<div class="confirmation-card"><span class="confirmation-mark"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7"/></svg></span><h2>'+(x.j.duplicate?'You’re already <em>on the list.</em>':'You’re on the <em>waitlist.</em>')+'</h2><p class="lede">We’ll reach out on WhatsApp when spots open in January.</p></div>';
-        sec.querySelector('#wlNote').textContent=''})
-      .catch(function(er){busy=false;btn.disabled=false;btn.textContent='Join the waitlist';bad(er.message)});
+
+      busy=true;
+      btn.disabled=true;
+      btn.textContent='Joining…';
+
+      fetch('/api/waitlist',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(v)
+      })
+      .then(function(r){
+        return r.text().then(function(t){
+          var j=null;
+          try{j=JSON.parse(t)}catch(x){}
+          return{ok:r.ok,j:j}
+        })
+      })
+      .then(function(x){
+        if(!x.ok||!x.j)throw new Error((x.j&&x.j.error)||'Something went wrong. Please try again.');
+
+        sec.querySelector('#wlCard').innerHTML=
+          '<div class="confirmation-card">'+
+            '<span class="confirmation-mark">'+
+              '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">'+
+                '<path stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7"/>'+
+              '</svg>'+
+            '</span>'+
+            '<h2>'+(x.j.duplicate?'You’re already <em>on the list.</em>':'You’re on the <em>waitlist.</em>')+'</h2>'+
+            '<p class="lede">We’ll reach out on WhatsApp when spots open in January.</p>'+
+          '</div>';
+
+        sec.querySelector('#wlNote').textContent=''
+      })
+      .catch(function(er){
+        busy=false;
+        btn.disabled=false;
+        btn.textContent='Join the waitlist';
+        bad(er.message)
+      });
     });
   }
 
-  /* ---------- countdown + switch to waitlist-only after the deadline ---------- */
-  function retext(el,from,to){var n=[].filter.call(el.childNodes,function(c){return c.nodeType===3&&c.textContent.indexOf(from)>-1})[0];if(n)n.textContent=n.textContent.replace(from,to)}
+  /* ---------- countdown + switch to waitlist-only after deadline ---------- */
+
+  function retext(el,from,to){
+    var n=[].filter.call(el.childNodes,function(c){
+      return c.nodeType===3&&c.textContent.indexOf(from)>-1
+    })[0];
+
+    if(n)n.textContent=n.textContent.replace(from,to)
+  }
+
   function paint(){
-    var cd=q('#swkCd'),isClosed=closed();
+    var cd=q('#swkCd'),
+        isClosed=closed();
+
     if(cd&&!isClosed)cd.textContent=fmt(CLOSE-Date.now());
-    var h=q('#wlH'),p=q('#wlP'),note=q('#wlNote');
+
+    var h=q('#wlH'),
+        p=q('#wlP'),
+        note=q('#wlNote');
+
     if(h&&!h.dataset.set||(h&&h.dataset.set!==String(isClosed))){
       h.dataset.set=String(isClosed);
-      h.innerHTML=isClosed?'Applications are closed. <em>Join the waitlist.</em>':'Not ready yet? <em>Join the waitlist.</em>';
-      p.textContent=isClosed?'Spots open again in January. Leave your details and we’ll reach out on WhatsApp as soon as they do.':'Applications close at midnight on 31 December. If you’d rather join from January, leave your details and we’ll reach out when spots open.';
+
+      h.innerHTML=isClosed
+        ?'Applications are closed. <em>Join the waitlist.</em>'
+        :'Not ready yet? <em>Join the waitlist.</em>';
+
+      p.textContent=isClosed
+        ?'Spots open again in January. Leave your details and we’ll reach out on WhatsApp as soon as they do.'
+        :'Applications close at midnight on 31 December. If you’d rather join from January, leave your details and we’ll reach out when spots open.';
+
       if(note)note.textContent=isClosed?'':'Closes in: '+fmt(CLOSE-Date.now());
     }
+
     if(note&&!isClosed)note.textContent='Applications close in '+fmt(CLOSE-Date.now())+'.';
+
     if(isClosed&&!document.body.dataset.swkClosed){
       document.body.dataset.swkClosed='1';
-      var s=q('.quick-apply-text');if(s)s.innerHTML='<p>Applications are closed. <em>Joining is by waitlist now.</em><span>Spots open again in January. Leave your details and we’ll reach out.</span></p>';
-      ['#register','#confirmed'].forEach(function(id){var e=q(id);if(e)e.style.display='none'});
-      qa('[data-scroll-to-form],a[href="#register"]').forEach(function(a){a.setAttribute('href','#waitlist');retext(a,'Start your application','Join the waitlist');retext(a,'Apply to join','Join the waitlist');retext(a,'Apply','Waitlist')});
+
+      var s=q('.quick-apply-text');
+
+      if(s)s.innerHTML='<p>Applications are closed. <em>Joining is by waitlist now.</em><span>Spots open again in January. Leave your details and we’ll reach out.</span></p>';
+
+      ['#register','#confirmed'].forEach(function(id){
+        var e=q(id);
+        if(e)e.style.display='none'
+      });
+
+      qa('[data-scroll-to-form],a[href="#register"]').forEach(function(a){
+        a.setAttribute('href','#waitlist');
+        retext(a,'Start your application','Join the waitlist');
+        retext(a,'Apply to join','Join the waitlist');
+        retext(a,'Apply','Waitlist')
+      });
     }
   }
+
   function strip(){
     var s=q('.quick-apply-text');
-    if(s&&!closed())s.innerHTML='<p>Applications close in <em id="swkCd"></em><span>Close at midnight on 31 December. After that, joining is by waitlist only.</span></p>';
+
+    if(s&&!closed()){
+      s.innerHTML='<p>Applications close in <em id="swkCd"></em><span>Close at midnight on 31 December. After that, joining is by waitlist only.</span></p>'
+    }
   }
+
   document.addEventListener('click',function(e){
     if(!closed())return;
-    var a=e.target.closest&&e.target.closest('[data-scroll-to-form],a[href="#waitlist"]');if(!a)return;
-    e.preventDefault();e.stopPropagation();
-    var mm=q('#mobileMenu');if(mm&&mm.classList.contains('is-open')){var t=q('#navToggle');if(t)t.click()}
-    var w=q('#waitlist');if(w)setTimeout(function(){w.scrollIntoView({behavior:'smooth',block:'start'})},mm&&mm.classList.contains('is-open')?60:0);
+
+    var a=e.target.closest&&e.target.closest('[data-scroll-to-form],a[href="#waitlist"]');
+    if(!a)return;
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    var mm=q('#mobileMenu');
+
+    if(mm&&mm.classList.contains('is-open')){
+      var t=q('#navToggle');
+      if(t)t.click()
+    }
+
+    var w=q('#waitlist');
+
+    if(w)setTimeout(function(){
+      w.scrollIntoView({behavior:'smooth',block:'start'})
+    },mm&&mm.classList.contains('is-open')?60:0);
+
   },true);
 
-  function init(){reviews();waitlist();strip();paint();setInterval(paint,1000)}
-  if(document.readyState==='complete')init();else window.addEventListener('load',init);
+  function init(){
+    reviews();
+    waitlist();
+    strip();
+    paint();
+    setInterval(paint,1000)
+  }
+
+  if(document.readyState==='complete')init();
+  else window.addEventListener('load',init);
+
 })();
 </script>
 
