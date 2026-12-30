@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Applications — Start With Kunmi</title>
+<title>Dashboard — Start With Kunmi</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -535,6 +535,11 @@ table.leads td.td-muted{
 .toast button{background:none;border:0;color:#CDB6F5;font-weight:700;font-size:.85rem;padding:.6rem .75rem}
 
 .view-hidden{display:none !important}
+.section-switch{display:flex;gap:.55rem;margin-bottom:1.5rem;flex-wrap:wrap}
+.section-switch button{padding:.65rem 1.1rem;border:1px solid var(--border);border-radius:999px;background:#fff;color:var(--muted);font-size:.82rem;font-weight:600}
+.section-switch button.is-active{background:var(--dark);border-color:var(--dark);color:#fff}
+.waitlist-table{min-width:850px}
+.waitlist-table td{max-width:280px;overflow-wrap:anywhere}
 
 @media(max-width:600px){
   .dash-top{padding:1rem 5vw;gap:1rem}
@@ -576,7 +581,7 @@ table.leads td.td-muted{
     <div class="dash-top-brand">
       Start <em>with</em> Kunmi
       <span class="dot-sep" aria-hidden="true"></span>
-      <span class="section-name">Applications</span>
+      <span class="section-name" id="dashSectionName">Applications</span>
     </div>
     <div class="dash-top-actions">
       <a id="exportLink" href="#" class="export-btn" target="_blank" rel="noopener">
@@ -589,7 +594,9 @@ table.leads td.td-muted{
 
   <div class="dash-inner">
 
-    <div class="stat-hero">
+    <div class="section-switch" id="sectionSwitch" role="tablist" aria-label="Dashboard section"><button type="button" class="is-active" data-section="applications">Applications</button><button type="button" data-section="waitlist">Waitlist <span id="waitlistCount">0</span></button></div>
+
+    <div class="stat-hero" id="applicationsStat">
       <div class="stat-hero-label">Applications received</div>
       <div class="stat-hero-row">
         <div class="stat-num" id="countNum">0</div>
@@ -598,14 +605,14 @@ table.leads td.td-muted{
       <p class="stat-hero-sub" id="statSub">Loading…</p>
     </div>
 
-    <div class="search-row">
+    <div class="search-row" id="applicationsSearch">
       <div class="search-wrap">
         <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg>
         <input type="text" class="search-input" id="searchInput" placeholder="Search by name, country, or role…" autocomplete="off">
       </div>
     </div>
 
-    <div class="view-row">
+    <div class="view-row" id="applicationsViewRow">
       <div class="view-toggle" id="viewToggle" role="tablist">
         <button type="button" data-view="cards" class="is-active" id="vtCards">
           <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
@@ -618,7 +625,7 @@ table.leads td.td-muted{
       </div>
     </div>
 
-    <div class="tabs-wrap">
+    <div class="tabs-wrap" id="applicationsFilters">
       <div class="tabs" id="filterPills">
         <button class="pill is-active" data-filter="inbox">Inbox<span class="count" id="cInbox">—</span></button>
         <button class="pill" data-filter="accepted">Accepted<span class="count" id="cAccepted">—</span></button>
@@ -688,6 +695,13 @@ table.leads td.td-muted{
   var leadsBody = el('leadsBody');
   var leadsTable = el('leadsTable');
   var cInbox = el('cInbox'), cAccepted = el('cAccepted'), cRejected = el('cRejected');
+  var sectionSwitch = el('sectionSwitch'), waitlistPanel = el('waitlistPanel');
+  var waitlistBody = el('waitlistBody'), waitlistEmpty = el('waitlistEmpty');
+  var waitlistCount = el('waitlistCount'), dashSectionName = el('dashSectionName');
+  var applicationsStat = el('applicationsStat'), applicationsSearch = el('applicationsSearch');
+  var applicationsViewRow = el('applicationsViewRow'), applicationsFilters = el('applicationsFilters');
+  var activeSection = 'applications', waitlistRows = [];
+
 
   var password = null;
   var allApps = [];
@@ -742,6 +756,8 @@ table.leads td.td-muted{
         updateHeader();
         render();
         startPolling();
+        loadWaitlist(false);
+
       })
       .catch(function(err){
         if (fromGate) {
@@ -895,6 +911,8 @@ table.leads td.td-muted{
     clearTimeout(searchDebounce);
     searchDebounce = setTimeout(function(){
       currentQuery = searchInput.value.trim();
+      if (activeSection === 'waitlist') { renderWaitlist(); return; }
+
       if (currentView === 'table') loadTable();
       else render();
     }, 180);
@@ -1318,6 +1336,69 @@ table.leads td.td-muted{
       loadTable();
     });
   });
+
+
+  sectionSwitch.addEventListener('click', function(e){
+    var btn = e.target.closest('button[data-section]');
+    if (!btn) return;
+    activeSection = btn.getAttribute('data-section');
+    sectionSwitch.querySelectorAll('button').forEach(function(b){
+      b.classList.toggle('is-active', b === btn);
+    });
+    var showApps = activeSection === 'applications';
+    [applicationsStat, applicationsSearch, applicationsViewRow, applicationsFilters, cardsView, tableView, loadMoreWrap].forEach(function(node){
+      if (node) node.classList.toggle('view-hidden', !showApps);
+    });
+    waitlistPanel.classList.toggle('view-hidden', showApps);
+    dashSectionName.textContent = showApps ? 'Applications' : 'Waitlist';
+    if (showApps) {
+      updateHeader();
+      if (currentView === 'table') loadTable(); else render();
+    } else {
+      countNum.textContent = waitlistRows.length.toLocaleString();
+      newPill.classList.add('is-empty');
+      statSub.textContent = waitlistRows.length === 1 ? '1 person on the waitlist' : waitlistRows.length + ' people on the waitlist';
+      loadWaitlist(true);
+    }
+  });
+
+  function loadWaitlist(showErrors){
+    fetch('/api/waitlist', { headers: { 'x-admin-password': password } })
+      .then(function(res){
+        if (!res.ok) throw new Error('Could not load waitlist');
+        return res.json();
+      })
+      .then(function(data){
+        waitlistRows = data.waitlist || [];
+        waitlistCount.textContent = data.count || waitlistRows.length;
+        if (activeSection === 'waitlist') {
+          countNum.textContent = waitlistRows.length.toLocaleString();
+          statSub.textContent = waitlistRows.length === 1 ? '1 person on the waitlist' : waitlistRows.length + ' people on the waitlist';
+          renderWaitlist();
+        }
+      })
+      .catch(function(err){
+        if (showErrors) {
+          waitlistBody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2rem">Could not load waitlist. Please refresh and try again.</td></tr>';
+        }
+      });
+  }
+
+  function renderWaitlist(){
+    var rows = waitlistRows.filter(function(row){
+      if (!currentQuery) return true;
+      var hay = [row.name,row.email,row.whatsapp,row.country,row.interest].filter(Boolean).join(' ').toLowerCase();
+      return hay.indexOf(currentQuery.toLowerCase()) !== -1;
+    });
+    waitlistEmpty.classList.toggle('view-hidden', rows.length !== 0);
+    waitlistBody.innerHTML = rows.map(function(row, index){
+      var joined = row.submitted_at ? new Date(row.submitted_at).toLocaleDateString('en-NG',{day:'numeric',month:'short',year:'numeric'}) : '—';
+      return '<tr><td class="td-num">'+(index+1)+'</td><td class="td-name">'+esc(row.name)+'</td><td><a href="mailto:'+encodeURIComponent(row.email)+'">'+esc(row.email)+'</a></td><td>'+esc(row.whatsapp)+'</td><td>'+esc(row.country)+'</td><td>'+esc(row.interest || '—')+'</td><td class="td-muted">'+esc(joined)+'</td></tr>';
+    }).join('');
+    if (!rows.length) waitlistBody.innerHTML = '';
+    countNum.textContent = waitlistRows.length.toLocaleString();
+    statSub.textContent = waitlistRows.length === 1 ? '1 person on the waitlist' : waitlistRows.length + ' people on the waitlist';
+  }
 
   function esc(s){
     if (s === null || s === undefined) return '';
