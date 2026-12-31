@@ -477,6 +477,19 @@ $('qs').addEventListener('input',function(){pv();read();saveDraft()});$('qs').ad
  var io=new IntersectionObserver(function(en){en.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});
  [].forEach.call(els,function(e){io.observe(e)});
 })();
+function hydrateProfile(profile){
+ var out=Object.assign({},profile);
+ S.forEach(function(section){section.f.forEach(function(f){
+  if(!f.other)return;
+  if(f.type==='multi'&&Array.isArray(out[f.k])){
+   var values=out[f.k],other=values.find(function(v){return String(v).indexOf('Other: ')===0});
+   if(other){out[f.k]=values.map(function(v){return String(v).indexOf('Other: ')===0?f.other:v});out[f.k+'_o']=String(other).slice(7)}
+  }else if(typeof out[f.k]==='string'&&out[f.k].indexOf('Other: ')===0){
+   out[f.k+'_o']=out[f.k].slice(7);out[f.k]=f.other;
+  }
+ })});
+ return out;
+}
 async function initProfile(){
  try{
   var savedToken=await dbGet('device-token');
@@ -484,7 +497,7 @@ async function initProfile(){
    deviceToken=savedToken;
    var r=await fetch('/api/profile',{method:'GET',credentials:'same-origin',headers:{'x-profile-device-token':deviceToken,'Cache-Control':'no-store'}});
    var j=await r.json();
-   if(r.ok&&j.profile){D=j.profile;D.code=j.code;D.becameAt=j.became_at;$('introp').innerHTML='<p>Your saved profile has been loaded on this device. Review and update any information you want to change.</p><p><button class="review-edit" id="forgetDevice" type="button">Stop remembering this device</button></p>';
+   if(r.ok&&j.profile){D=hydrateProfile(j.profile);D.code=j.code;D.becameAt=j.became_at;$('introp').innerHTML='<p>Your saved profile has been loaded on this device. Review and update any information you want to change.</p><p><button class="review-edit" id="forgetDevice" type="button">Stop remembering this device</button></p>';
    $('forgetDevice').onclick=async function(){
     if(!confirm('Stop this device from automatically opening your saved profile?'))return;
     this.disabled=true;
