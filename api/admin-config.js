@@ -3,7 +3,7 @@ export const config = { runtime: 'edge' };
 const sql = neon(process.env.DATABASE_URL);
 const DEFAULTS = {
   settings: {
-    applicationMode: 'waitlist',
+    applicationMode: 'automatic',
     waitlistEnabled: true,
     senderName: 'Start With Kunmi',
     emailSignature: 'Yours in mastery,\\nKunmiTheGreat!',
@@ -25,7 +25,7 @@ export default async function handler(req){
   const body=await req.json();
   if(body.settings){
    const s=body.settings;
-   const clean={applicationMode:['applications','waitlist','closed'].includes(s.applicationMode)?s.applicationMode:'waitlist',waitlistEnabled:s.waitlistEnabled===true,senderName:String(s.senderName||'Start With Kunmi').slice(0,100),emailSignature:String(s.emailSignature||'').slice(0,1000),programmeName:String(s.programmeName||'Start With Kunmi').slice(0,100),programmeYear:String(s.programmeYear||'2027').slice(0,20)};
+   const clean={applicationMode:['automatic','applications','waitlist','closed'].includes(s.applicationMode)?s.applicationMode:'automatic',waitlistEnabled:s.waitlistEnabled===true,senderName:String(s.senderName||'Start With Kunmi').slice(0,100),emailSignature:String(s.emailSignature||'').slice(0,1000),programmeName:String(s.programmeName||'Start With Kunmi').slice(0,100),programmeYear:String(s.programmeYear||'2027').slice(0,20)};
    await sql`INSERT INTO swk_admin_config(config_key,config_value) VALUES('settings',${JSON.stringify(clean)}::jsonb) ON CONFLICT(config_key) DO UPDATE SET config_value=EXCLUDED.config_value,updated_at=NOW()`;
   }
   if(Array.isArray(body.reviews)){
