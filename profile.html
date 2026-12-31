@@ -484,7 +484,17 @@ async function initProfile(){
    deviceToken=savedToken;
    var r=await fetch('/api/profile',{method:'GET',credentials:'same-origin',headers:{'x-profile-device-token':deviceToken,'Cache-Control':'no-store'}});
    var j=await r.json();
-   if(r.ok&&j.profile){D=j.profile;D.code=j.code;D.becameAt=j.became_at;$('introp').innerHTML='<p>Your saved profile has been loaded on this device. Review and update any information you want to change.</p>';await dbDelete('draft')}
+   if(r.ok&&j.profile){D=j.profile;D.code=j.code;D.becameAt=j.became_at;$('introp').innerHTML='<p>Your saved profile has been loaded on this device. Review and update any information you want to change.</p><p><button class="review-edit" id="forgetDevice" type="button">Stop remembering this device</button></p>';
+   $('forgetDevice').onclick=async function(){
+    if(!confirm('Stop this device from automatically opening your saved profile?'))return;
+    this.disabled=true;
+    try{
+     var revoked=await fetch('/api/profile',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','x-profile-device-token':deviceToken},body:JSON.stringify({revoke_device:true})});
+     if(!revoked.ok)throw new Error('Could not disconnect this device. Try again.');
+     await dbDelete('device-token');await dbDelete('draft');deviceToken='';location.reload();
+    }catch(err){this.disabled=false;alert(err.message||'Could not disconnect this device.')}
+   };
+   await dbDelete('draft')}
    else{deviceToken='';await dbDelete('device-token')}
   }
   if(!deviceToken){
