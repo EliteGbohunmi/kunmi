@@ -342,7 +342,7 @@ function shrink(file,cb){
 function show(){
  var s=S[i];
  $('qs').innerHTML='<div class="swap" style="--dx:'+(26*dir)+'px">'+s.f.map(fld).join('')+
- (i===0?'<div class="verify-box" id="verifyBox"><b>Email verification</b><p id="verifyHelp">We will send a six-digit code to the email address above when you tap Next.</p><input id="verifyCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" hidden></div>':'')+
+ (i===0?'<div class="verify-box" id="verifyBox"><b>Email verification</b><p id="verifyHelp">'+(D.emailVerified?'Your email has been verified.':(D.verificationSent?'Enter the six-digit code sent to your email, then tap Verify email.':'We will send a six-digit code to the email address above when you tap Next.'))+'</p><input id="verifyCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" '+(D.verificationSent&&!D.emailVerified?'':'hidden')+'></div>':'')+
  (i===S.length-1?'<input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">':'')+'</div>';
  $('nav').innerHTML=(i>0?'<button class="btn back" id="back" type="button">Back</button>':'')+
  '<button class="btn go" id="next" type="button"><span>'+(i===S.length-1?'Submit':'Next')+'</span>'+ARROW+'</button>';
