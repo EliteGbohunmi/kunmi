@@ -88,6 +88,18 @@ export default async function handler(req, res) {
   if (s(b.website)) return res.status(200).json({ success: true });
 
   const deviceToken = requestHeader(req, 'x-profile-device-token');
+  if (b.revoke_device === true) {
+    if (!/^[a-f0-9]{64}$/i.test(deviceToken)) return res.status(401).json({ error: 'This device is not recognised.' });
+    try {
+      await ensureDeviceTable();
+      const revoked = await sql`UPDATE member_device_tokens SET revoked_at = NOW()
+        WHERE token_hash = ${hashDeviceToken(deviceToken)} AND revoked_at IS NULL RETURNING token_hash`;
+      return revoked.length ? res.status(200).json({ success: true }) : res.status(401).json({ error: 'This device is already unauthorised.' });
+    } catch (err) {
+      console.error('[profile] device revoke error:', err);
+      return res.status(500).json({ error: 'Could not disconnect this device.' });
+    }
+  }
   if (deviceToken && !/^[a-f0-9]{64}$/i.test(deviceToken)) return res.status(401).json({ error: 'This device is not recognised.' });
   let email = (s(b.email, 200) || '').toLowerCase();
   if (deviceToken) {
