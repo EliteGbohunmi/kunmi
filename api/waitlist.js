@@ -51,8 +51,6 @@ export default async function handler(req) {
 
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
-  if (await rateLimitRequest(req, 'waitlist-submit', 5, 60)) return json({ error: 'Too many submissions. Please try again in a minute.' }, 429);
-
   const body = await readBody(req);
   if (body && JSON.stringify(body).length > 10000) return json({ error: 'Request is too large.' }, 413);
   if (!body || typeof body !== 'object') return json({ error: 'Invalid request body' }, 400);
@@ -72,6 +70,9 @@ export default async function handler(req) {
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return json({ error: 'Please enter a valid email address.' }, 400);
+  }
+  if (await rateLimitRequest(req, 'waitlist-submit', 5, 60, email.toLowerCase())) {
+    return json({ error: 'Too many submissions from this email. Please try again in a minute.' }, 429);
   }
 
   try {
