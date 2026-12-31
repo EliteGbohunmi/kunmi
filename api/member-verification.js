@@ -1,6 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 import nodemailer from 'nodemailer';
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { rateLimitKey, rateLimitRequest } from './_rate-limit.js';
 
 const sql = neon(process.env.DATABASE_URL);
 const FOUNDER = (process.env.FOUNDER_EMAIL || 'oluwabukunmidurosomo@gmail.com').toLowerCase();
@@ -74,6 +75,7 @@ export default async function handler(req, res) {
     await ensureTables();
 
     if (action === 'send') {
+      if (await rateLimitRequest(req, 'member-code-send', 3, 3600) || await rateLimitKey('member-code-send-email:' + email, 3, 3600)) return json(res, 429, { error: 'Too many code requests. Try again later.' });
       if (!await isMember(email)) {
         // Do not reveal whether an address belongs to a member.
         return json(res, 200, { success: true, message: 'If this email belongs to an accepted member, a code will arrive shortly.' });
@@ -92,6 +94,7 @@ export default async function handler(req, res) {
     }
 
     if (action === 'verify') {
+      if (await rateLimitRequest(req, 'member-code-verify', 10, 900) || await rateLimitKey('member-code-verify-email:' + email, 10, 900)) return json(res, 429, { error: 'Too many verification attempts. Try again later.' });
       const code = String(body.code || '').trim();
       if (!/^\d{6}$/.test(code)) return json(res, 400, { error: 'Enter the six-digit code.' });
       const rows = await sql`SELECT code_hash, expires_at, attempts FROM member_email_verifications WHERE email = ${email} LIMIT 1`;
