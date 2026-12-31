@@ -9,7 +9,9 @@ async function ensureTable() {
       bucket TEXT PRIMARY KEY,
       window_started_at TIMESTAMPTZ NOT NULL,
       hits INTEGER NOT NULL DEFAULT 0
-    )`;
+    )`.then(async function() {
+      await sql`DELETE FROM swk_api_rate_limits WHERE window_started_at < NOW() - INTERVAL '2 days'`;
+    });
   }
   return ready;
 }
