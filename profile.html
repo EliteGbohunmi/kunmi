@@ -407,22 +407,29 @@ function done(){
  $('tk').scrollIntoView({behavior:'smooth',block:'start'});confetti();
 }
 function next(){
- read();if(!check())return;
- if(i===0){
-  var c=$('next');c.disabled=true;c.firstChild.textContent='Checking…';
-  var back=function(ok,msg){c.disabled=false;c.firstChild.textContent='Next';if(ok){i++;show()}else{$('err').innerHTML=msg}};
-  fetch('/api/member-check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:D.email})})
-  .then(function(r){return r.text()})
-  .then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}
-   if(j&&j.member===false)back(false,'We couldn’t find a member with that email. Use the email you applied with, or <a href="'+SITE+'#register">apply here</a>.');
-   else{D.founder=!!(j&&j.founder);if(D.founder)D.preferred_name='KUNMITHEGREAT';back(true)}})
-  .catch(function(){back(true)});
+ var previousEmail=D.email||'';read();
+ if(previousEmail&&previousEmail!==D.email){D.emailVerified=false;D.verificationSent=false}
+ if(!check())return;
+ if(i===0&&!D.emailVerified){
+  var c=$('next');c.disabled=true;c.firstChild.textContent=D.verificationSent?'Verifying…':'Sending code…';
+  var request=D.verificationSent
+   ?fetch('/api/member-verification',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'verify',email:D.email,code:$('verifyCode').value.trim()})})
+   :fetch('/api/member-verification',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'send',email:D.email})});
+  request.then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Could not verify email.');return j})})
+  .then(function(j){
+   c.disabled=false;
+   if(!D.verificationSent){
+    D.verificationSent=true;$('verifyCode').hidden=false;$('verifyHelp').textContent=j.message||'Enter the six-digit code sent to your email, then tap Verify email.';$('verifyCode').focus();c.firstChild.textContent='Verify email';
+   }else{
+    D.emailVerified=true;c.firstChild.textContent='Next';i++;show();
+   }
+  }).catch(function(e){c.disabled=false;c.firstChild.textContent=D.verificationSent?'Verify email':'Next';$('err').textContent=e.message||'Email verification failed. Try again.'});
   return;
  }
  if(i<S.length-1){i++;show();return}
  var b=$('next');b.disabled=true;b.firstChild.textContent='Submitting…';
  var P=payload();P.website=$('website').value;
- fetch('/api/profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(P)})
+ fetch('/api/profile',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(P)})
  .then(function(r){return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}return{ok:r.ok,j:j,s:r.status}})})
  .then(function(x){if(!x.j)throw new Error('We couldn’t reach the server (code '+x.s+'). Please try again in a few minutes.');if(!x.ok)throw new Error(x.j.error||'Something went wrong. Try again.');D.code=x.j.code;D.becameAt=x.j.became_at;done()})
  .catch(function(e){b.disabled=false;b.firstChild.textContent='Submit';$('err').textContent=e.message||'Something went wrong. Try again.'});
