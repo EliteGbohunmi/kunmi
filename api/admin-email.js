@@ -20,8 +20,8 @@ export default async function handler(req,res){
   for(let i=0;i<rows.length;i+=5){
    await Promise.all(rows.slice(i,i+5).map(async p=>{
     try{
-     const first=String(p.name||'there').trim().split(/\\s+/)[0]||'there';
-     const body=String(message).replace(/\\{name\\}/gi,first).replace(/\\{email\\}/gi,p.email)+(signature?'\\n\\n'+signature:'');
+     const first=String(p.name||'there').trim().split(/\s+/)[0]||'there';
+     const body=String(message).replace(/\{name\}/gi),first).replace(/\{email\}/gi),p.email)+(signature?'\n\n'+signature:'');
      const html='<div style="font-family:Arial,sans-serif;line-height:1.7;white-space:pre-wrap">'+esc(body)+'</div>';
      await transporter.sendMail({from:'"'+String(process.env.SWK_SENDER_NAME||'Start With Kunmi').replace(/"/g,'')+'" <'+user+'>',to:p.email,subject:String(subject).slice(0,180),text:body,html});
      sent++;
