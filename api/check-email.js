@@ -12,9 +12,10 @@ export default async function handler(req) {
 
   let body;
   try { body = await req.json(); } catch { return json({ error: 'Invalid body' }, 400); }
+  if (!body || typeof body !== 'object' || Array.isArray(body) || JSON.stringify(body).length > 2000) return json({ error: 'Invalid body' }, 400);
 
   const email = String(body.email || '').trim();
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
     return json({ exists: false });
   }
 
