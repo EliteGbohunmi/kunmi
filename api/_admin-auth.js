@@ -80,3 +80,34 @@ export async function verifyAdminSession(req) {
 export function clearAdminSessionCookie() {
   return COOKIE_NAME + '=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0';
 }
+
+function requestHeader(req, name) {
+  if (req && req.headers && typeof req.headers.get === 'function') return req.headers.get(name) || '';
+  const headers = (req && req.headers) || {};
+  return headers[name] || headers[name.toLowerCase()] || '';
+}
+
+// Protect cookie-authenticated state changes from cross-origin requests.
+// SameSite=Strict is the primary browser control; Origin / Fetch Metadata
+// checks provide a second independent check.
+export function isSameOriginRequest(req) {
+  const origin = requestHeader(req, 'origin');
+  const fetchSite = String(requestHeader(req, 'sec-fetch-site')).toLowerCase();
+  if (fetchSite === 'cross-site' || fetchSite === 'none') return false;
+
+  if (origin) {
+    try {
+      const parsed = new URL(origin);
+      const forwardedHost = requestHeader(req, 'x-forwarded-host');
+      const host = String(forwardedHost || requestHeader(req, 'host')).split(',')[0].trim();
+      const forwardedProto = requestHeader(req, 'x-forwarded-proto');
+      const proto = String(forwardedProto || 'https').split(',')[0].trim();
+      return !!host && parsed.origin === proto + '://' + host;
+    } catch {
+      return false;
+    }
+  }
+
+  // Modern browsers send Fetch Metadata even when Origin is omitted.
+  return fetchSite === 'same-origin';
+}
