@@ -1,13 +1,10 @@
 import { neon } from '@neondatabase/serverless';
-import { Redis } from '@upstash/redis';
+import { rateLimitRequest } from './_rate-limit.js';
 import { verifyAdminSession } from './_admin-auth.js';
 
 export const config = { runtime: 'edge' };
 
 const sql = neon(process.env.DATABASE_URL);
-const redis = (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN)
-  ? new Redis({ url: process.env.UPSTASH_REDIS_REST_URL, token: process.env.UPSTASH_REDIS_REST_TOKEN })
-  : null;
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -23,20 +20,10 @@ async function readBody(req) {
   }
 }
 
-async function rateLimited(key, max, seconds) {
-  if (!redis) return false;
-  try {
-    const count = await redis.incr(key);
-    if (count === 1) await redis.expire(key, seconds);
-    return count > max;
-  } catch {
-    return false;
-  }
-}
-
 export default async function handler(req) {
   if (req.method === 'GET') {
     if (!await verifyAdminSession(req)) return json({ error: 'Unauthorized' }, 401);
+    if (await rateLimitRequest(req, 'admin-waitlist', 30, 60)) return json({ error: 'Too many requests. Please slow down.' }, 429);
 
     try {
       await sql`
@@ -64,12 +51,10 @@ export default async function handler(req) {
 
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
-  const ip = req.headers.get('x-forwarded-for') || 'unknown';
-  if (await rateLimited('ratelimit:waitlist-submit:' + ip, 5, 60)) {
-    return json({ error: 'Too many submissions. Please try again in a minute.' }, 429);
-  }
+  if (await rateLimitRequest(req, 'waitlist-submit', 5, 60)) return json({ error: 'Too many submissions. Please try again in a minute.' }, 429);
 
   const body = await readBody(req);
+  if (body && JSON.stringify(body).length > 10000) return json({ error: 'Request is too large.' }, 413);
   if (!body || typeof body !== 'object') return json({ error: 'Invalid request body' }, 400);
   if (body.website && String(body.website).trim()) return json({ success: true });
 
