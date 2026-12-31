@@ -1,36 +1,14 @@
 import { neon } from '@neondatabase/serverless';
-import { Redis } from '@upstash/redis';
+import { rateLimitRequest } from './_rate-limit.js';
 
 export const config = { runtime: 'edge' };
 
 const sql = neon(process.env.DATABASE_URL);
 
-const redis = (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN)
-  ? new Redis({
-      url: process.env.UPSTASH_REDIS_REST_URL,
-      token: process.env.UPSTASH_REDIS_REST_TOKEN,
-    })
-  : null;
-
-// Loose rate limit so people can't hammer this to find who applied
-async function checkRateLimit(ip) {
-  if (!redis) return { limited: false };
-  const key = `ratelimit:checkemail:${ip}`;
-  try {
-    const count = await redis.incr(key);
-    if (count === 1) await redis.expire(key, 60);
-    return { limited: count > 10 };
-  } catch {
-    return { limited: false };
-  }
-}
-
 export default async function handler(req) {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
-  const ip = req.headers.get('x-forwarded-for') || 'unknown';
-  const { limited } = await checkRateLimit(ip);
-  if (limited) return json({ error: 'Too many requests' }, 429);
+  if (await rateLimitRequest(req, 'check-email', 10, 60)) return json({ error: 'Too many requests' }, 429);
 
   let body;
   try { body = await req.json(); } catch { return json({ error: 'Invalid body' }, 400); }
@@ -59,7 +37,6 @@ function json(data, status = 200) {
     status,
     headers: {
       'content-type': 'application/json',
-      'access-control-allow-origin': '*',
       'cache-control': 'no-store',
     },
   });
