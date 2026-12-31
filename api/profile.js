@@ -1,5 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import { createHash } from 'node:crypto';
+import { rateLimitRequest } from './_rate-limit.js';
 
 const sql = neon(process.env.DATABASE_URL);
 const FOUNDER = (process.env.FOUNDER_EMAIL || 'oluwabukunmidurosomo@gmail.com').toLowerCase();
@@ -54,7 +55,9 @@ async function pushToSheet(row) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  if (await rateLimitRequest(req, 'member-profile-submit', 10, 3600)) return res.status(429).json({ error: 'Too many profile submissions. Please try again later.' });
   const b = (typeof req.body === 'object' && req.body) ? req.body : {};
+  if (JSON.stringify(b).length > 200000) return res.status(413).json({ error: 'Profile submission is too large.' });
   if (s(b.website)) return res.status(200).json({ success: true });
 
   const email = (s(b.email, 200) || '').toLowerCase();
