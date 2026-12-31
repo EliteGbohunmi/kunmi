@@ -15,7 +15,16 @@ export default async function handler(req,res){
   if(audience==='waitlist')rows=await sql`SELECT name,email FROM waitlist ORDER BY submitted_at DESC`;
   if(audience==='accepted')rows=await sql`SELECT name,email FROM applications WHERE status='accepted' ORDER BY id`;
   if(audience==='members')rows=await sql`SELECT COALESCE(NULLIF(preferred_name,''),full_name) AS name,email FROM members ORDER BY created_at`;
-  let senderName=process.env.SWK_SENDER_NAME||'Start With Kunmi',signature='';\n  try{const saved=await sql\`SELECT config_value FROM swk_admin_config WHERE config_key='settings' LIMIT 1\`;if(saved.length){senderName=saved[0].config_value.senderName||senderName;signature=saved[0].config_value.emailSignature||''}}catch{}\n  const transporter=nodemailer.createTransport({host:'smtp.gmail.com',port:465,secure:true,auth:{user,pass},connectionTimeout:10000,greetingTimeout:10000,socketTimeout:15000});
+  let senderName = process.env.SWK_SENDER_NAME || 'Start With Kunmi';
+  let signature = '';
+  try {
+    const saved = await sql`SELECT config_value FROM swk_admin_config WHERE config_key = 'settings' LIMIT 1`;
+    if (saved.length) {
+      senderName = saved[0].config_value.senderName || senderName;
+      signature = saved[0].config_value.emailSignature || '';
+    }
+  } catch {}
+  const transporter = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user, pass }, connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000 });
   let sent=0,failed=0;
   for(let i=0;i<rows.length;i+=5){
    await Promise.all(rows.slice(i,i+5).map(async p=>{
