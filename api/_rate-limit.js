@@ -46,6 +46,6 @@ export async function rateLimitKey(key, maxHits, windowSeconds) {
 
 export async function rateLimitRequest(req, scope, maxHits, windowSeconds, extra = '') {
   const forwarded = header(req, 'x-forwarded-for');
-  const ip = forwarded ? forwarded.split(',')[0].trim() : (header(req, 'x-real-ip') || 'unknown');
+  const ip = header(req, 'x-real-ip') || (forwarded ? forwarded.split(',')[0].trim() : 'unknown');
   return rateLimitKey(scope + ':' + ip + ':' + extra, maxHits, windowSeconds);
 }
