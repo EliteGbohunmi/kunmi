@@ -6,6 +6,6 @@ export default async function handler(req, res) {
   const email = String((req.body && req.body.email) || '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Invalid email' });
   if (await rateLimitRequest(req, 'member-check', 10, 3600, email)) return res.status(429).json({ error: 'Too many requests for this email. Try again later.' });
-  // Keep this legacy endpoint privacy-preserving; ownership is established by the email-code flow.
+  // Keep this legacy endpoint privacy-preserving; do not reveal membership status.
   return res.status(200).json({ success: true });
 }
