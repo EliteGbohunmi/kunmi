@@ -14,7 +14,7 @@ function csvCell(v) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (!await verifyAdminSession(req)) return res.status(401).json({ error: 'Unauthorized' });
-  if (await rateLimitRequest(req, 'admin-members', 60, 60)) return res.status(429).json({ error: 'Too many requests. Please slow down.' });
+  if (await rateLimitRequest(req, 'admin-members', 600, 60)) return res.status(429).json({ error: 'Too many requests. Please slow down.' });
 
   try {
     if (req.query.photo) {
