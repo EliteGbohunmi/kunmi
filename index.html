@@ -3418,7 +3418,8 @@ window.SWK_COUNTRY_CODE = (function(){
       .replace(/"/g,'&quot;')
   }
 
-  function closed(){return Date.now()>=CLOSE}
+  var SITE_MODE=null, WAITLIST_ON=true;
+  function closed(){return SITE_MODE==='applications'?false:(SITE_MODE==='waitlist'||SITE_MODE==='closed'?true:Date.now()>=CLOSE)}
   function pad(n){return ('0'+n).slice(-2)}
 
   function fmt(ms){
@@ -3616,7 +3617,7 @@ window.SWK_COUNTRY_CODE = (function(){
     if(cd&&!isClosed)cd.textContent=fmt(CLOSE-Date.now());
 
     var waitlistSection=q('#waitlist');
-    if(waitlistSection)waitlistSection.style.display=isClosed?'block':'none';
+    if(waitlistSection)waitlistSection.style.display=(isClosed&&WAITLIST_ON)?'block':'none';
 
     var h=q('#wlH'),
         p=q('#wlP'),
@@ -3708,8 +3709,9 @@ window.SWK_COUNTRY_CODE = (function(){
     setInterval(paint,1000)
   }
 
-  if(document.readyState==='complete')init();
-  else window.addEventListener('load',init);
+  function boot(){fetch('/api/public-config').then(function(r){return r.ok?r.json():null}).then(function(d){if(!d)return;var s=d.settings||{};SITE_MODE=s.applicationMode||null;WAITLIST_ON=s.waitlistEnabled!==false;if(Array.isArray(d.reviews)&&d.reviews.length)REVIEWS=d.reviews}).catch(function(){}).then(init)}
+  if(document.readyState==='complete')boot();
+  else window.addEventListener('load',boot);
 
 })();
 </script>
