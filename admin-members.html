@@ -90,6 +90,7 @@ function toast(t){var e=$('toast');e.textContent=t;e.classList.add('on');setTime
 
 var BF='"Bricolage Grotesque","Archivo",system-ui,sans-serif',MF=['January','February','March','April','May','June','July','August','September','October','November','December'];
 var LOGO=null;(function(){var g=new Image();g.onload=function(){LOGO=g};g.src='/apple-touch-icon.png'})();
+
 function ls(x,v){if('letterSpacing' in x)x.letterSpacing=v}
 function rr(x,l,t,w,h,r){x.beginPath();x.moveTo(l+r,t);x.arcTo(l+w,t,l+w,t+h,r);x.arcTo(l+w,t+h,l,t+h,r);x.arcTo(l,t+h,l,t,r);x.arcTo(l,t,l+w,t,r);x.closePath()}
 function rrr(x,l,t,w,h,tl,tr,br,bl){x.beginPath();x.moveTo(l+tl,t);x.lineTo(l+w-tr,t);x.arcTo(l+w,t,l+w,t+tr,tr);x.lineTo(l+w,t+h-br);x.arcTo(l+w,t+h,l+w-br,t+h,br);x.lineTo(l+bl,t+h);x.arcTo(l,t+h,l,t+h-bl,bl);x.lineTo(l,t+tl);x.arcTo(l,t,l+tl,t,tl);x.closePath()}
@@ -99,7 +100,6 @@ function fit(x,t,max,start,w){var s=start;do{x.font=(w||800)+' '+s+'px '+BF;if(x
 function wmw(x,size){x.font='800 '+size+'px '+BF;var a=x.measureText('Start ').width,c=x.measureText('Kunmi').width;x.font='italic 400 '+size+'px '+BF;return a+x.measureText('with ').width+c}
 function wmk(x,px,y,size,col){x.textAlign='left';x.fillStyle=col;x.font='800 '+size+'px '+BF;var a=x.measureText('Start ').width;x.font='italic 400 '+size+'px '+BF;var b=x.measureText('with ').width;
  x.font='800 '+size+'px '+BF;x.fillText('Start',px,y);x.font='italic 400 '+size+'px '+BF;x.fillText('with',px+a,y);x.font='800 '+size+'px '+BF;x.fillText('Kunmi',px+a+b,y)}
-function logoMark(x,px,py,s,bg){if(!LOGO)return false;x.save();rr(x,px,py,s,s,s*.22);x.fillStyle=bg||'#fff';x.fill();x.clip();var p=s*.12;x.drawImage(LOGO,px+p,py+p,s-2*p,s-2*p);x.restore();return true}
 function wrapText(x,t,maxw){var w=t.split(' '),lines=[],cur='';w.forEach(function(a){var tt=cur?cur+' '+a:a;if(x.measureText(tt).width>maxw&&cur){lines.push(cur);cur=a}else cur=tt});if(cur)lines.push(cur);return lines}
 function ribbon(x,p,w,col){x.beginPath();x.moveTo(p[0],p[1]);for(var k=2;k<p.length;k+=6)x.bezierCurveTo(p[k],p[k+1],p[k+2],p[k+3],p[k+4],p[k+5]);x.lineWidth=w;x.strokeStyle=col;x.lineCap='round';x.stroke()}
 function pattern(x,w,h,bg,fg){x.fillStyle=bg;x.fillRect(0,0,w,h);x.save();x.beginPath();x.rect(0,0,w,h);x.clip();x.strokeStyle=fg;x.fillStyle=fg;x.lineWidth=3;var s=62;
@@ -107,15 +107,56 @@ function pattern(x,w,h,bg,fg){x.fillStyle=bg;x.fillRect(0,0,w,h);x.save();x.begi
 function lineCrown(x,px,py,rot,col,bg,sc){x.save();x.translate(px,py);x.rotate(rot);x.scale(sc||1,sc||1);x.beginPath();x.moveTo(-115,0);x.lineTo(-125,-110);x.lineTo(-60,-55);x.lineTo(0,-130);x.lineTo(60,-55);x.lineTo(125,-110);x.lineTo(115,0);x.closePath();
  x.fillStyle=bg;x.fill();x.lineWidth=9;x.lineJoin='round';x.strokeStyle=col;x.stroke();x.beginPath();x.moveTo(-117,-26);x.lineTo(117,-26);x.lineWidth=5;x.stroke();
  [[-125,-110],[0,-130],[125,-110]].forEach(function(p){x.beginPath();x.arc(p[0],p[1],12,0,7);x.fillStyle=col;x.fill()});x.restore()}
+
+function drawSKMark(x,cx,cy,s,opts){
+ var o=opts||{},sFill=o.fill||'#4A0D8F',kFill=o.kFill||sFill;
+ if(o.gradient){var g=x.createLinearGradient(cx-s*.45,cy-s*.45,cx+s*.48,cy+s*.45);g.addColorStop(0,'#F500E0');g.addColorStop(.55,'#7C3AED');g.addColorStop(1,'#35066B');sFill=g;kFill=g}
+ x.save();x.translate(cx,cy);x.scale(s/100,s/100);
+ x.beginPath();x.moveTo(14,-44);x.bezierCurveTo(-18,-48,-48,-32,-46,-8);x.bezierCurveTo(-44,14,-4,14,4,28);x.bezierCurveTo(8,36,-6,44,-22,45);x.lineTo(-14,33);x.bezierCurveTo(-4,32,-2,26,-8,22);x.bezierCurveTo(-24,14,-35,3,-33,-14);x.bezierCurveTo(-31,-28,-9,-35,11,-31);x.closePath();
+ x.fillStyle=sFill;x.fill();
+ x.beginPath();x.arc(-34,35,10,0,Math.PI*2);x.fillStyle=o.dotFill||sFill;x.fill();
+ x.beginPath();x.moveTo(46,-42);x.lineTo(10,-4);x.lineTo(46,42);x.lineTo(31,42);x.lineTo(0,4);x.lineTo(31,-42);x.closePath();
+ x.fillStyle=kFill;x.fill();
+ x.restore();
+}
+
+function logoMark(x,px,py,s,bg){
+ x.save();rr(x,px,py,s,s,s*.22);x.fillStyle=bg||'#fff';x.fill();x.clip();
+ var p=s*.12;
+ if(LOGO)x.drawImage(LOGO,px+p,py+p,s-2*p,s-2*p);
+ else drawSKMark(x,px+s/2,py+s/2,s-2*p,{gradient:true});
+ x.restore();return true;
+}
+
+function drawWatermarkGrid(x,W,H,opts){
+ var o=opts||{},stepX=o.stepX||195,stepY=o.stepY||180,minX=o.minX!=null?o.minX:230,alpha=o.alpha!=null?o.alpha:.075,baseAngle=o.angle!=null?o.angle:-.28,color=o.color||'#4A0D8F',size=o.size||102;
+ x.save();x.beginPath();x.rect(minX,0,W-minX,H);x.clip();x.globalAlpha=alpha;
+ var row=0;
+ for(var y=-stepY;y<H+stepY;y+=stepY){
+  var offsetX=(row%2)*(stepX*.5);
+  for(var px=minX-stepX;px<W+stepX;px+=stepX){
+   var jitterRot=baseAngle+(((row*7+Math.round(px))%5)-2)*.09;
+   var jitterScale=.78+(((row*3+Math.round(px))%4)*.11);
+   x.save();x.translate(px+offsetX,y);x.rotate(jitterRot);drawSKMark(x,0,0,size*jitterScale,{fill:color});x.restore();
+  }
+  row++;
+ }
+ x.restore();
+}
+
 function drawBday(x,m,img){
  var W=1080,F=!!m.founder,bg=F?'#140A2A':'#F7F3FB',main=F?'#FFD23F':'#4A0D8F',ink=F?'#FFFFFF':'#1C1038',onMain=F?'#140A2A':'#fff',
  nm=F?'KUNMITHEGREAT':String(m.preferred_name||m.full_name).toUpperCase(),mm=MF[m.birth_month-1].slice(0,3).toUpperCase(),
  msg=F?'Celebrating the one who started it all. May your pursuit of mastery keep taking you further, and may this year bring joy, rest and every bold thing you’re building. From everyone at Start With Kunmi.':'Celebrating a member who keeps learning, building and becoming. May this new year of your life bring bold ideas, steady progress and plenty of joy. From everyone at Start With Kunmi.';
  x.fillStyle=bg;x.fillRect(0,0,W,W);
+ drawWatermarkGrid(x,W,W,{color:F?'#FFD23F':'#4A0D8F',alpha:F?.095:.075,size:102,stepX:195,stepY:180,minX:230,angle:-.28});
  x.save();x.strokeStyle=F?'rgba(255,255,255,.05)':'rgba(74,13,143,.05)';x.lineWidth=130;x.lineCap='round';
  x.beginPath();x.moveTo(250,1160);x.bezierCurveTo(500,820,800,980,1160,640);x.stroke();
  x.beginPath();x.moveTo(300,-80);x.bezierCurveTo(520,200,760,60,1000,360);x.stroke();x.restore();
- if(LOGO){x.save();x.globalAlpha=F?.07:.06;x.drawImage(LOGO,590,590,560,560);x.restore()}
+ x.save();x.globalAlpha=F?.07:.06;
+ if(LOGO)x.drawImage(LOGO,590,590,560,560);
+ else drawSKMark(x,870,870,540,{fill:main});
+ x.restore();
  var top=[760,-30,790,100,880,10,930,120,970,220,1090,170,1130,260],bot=[760,1110,790,980,880,1070,930,960,970,860,1090,910,1130,820];
  ribbon(x,top,54,main);ribbon(x,top,12,'rgba(255,255,255,.3)');ribbon(x,bot,54,'#F500E0');ribbon(x,bot,12,'rgba(255,255,255,.3)');
  pattern(x,250,W,F?'#0b0618':'#35066B',F?'rgba(255,210,63,.24)':'rgba(255,255,255,.17)');
@@ -125,8 +166,8 @@ function drawBday(x,m,img){
  if(img)cover(x,img,L,T,Wd,H);else{x.fillStyle='#d8cfc6';x.fillRect(L,T,Wd,H)}
  x.restore();
  if(F)lineCrown(x,L+150,T-4,-.2,'#FFD23F','#140A2A',.7);
- var tw=wmw(x,40),lg=LOGO?70:0,sx=650-(tw+lg)/2;
- if(LOGO)logoMark(x,sx,34,56);
+ var tw=wmw(x,40),lg=70,sx=650-(tw+lg)/2;
+ logoMark(x,sx,34,56);
  wmk(x,sx+lg,82,40,ink);
  var cx=800;x.textAlign='center';
  x.fillStyle=F?'#FFD23F':'#F500E0';x.font='italic 400 112px '+BF;x.fillText('Happy',cx,292);
@@ -139,9 +180,10 @@ function drawBday(x,m,img){
  x.fillStyle=onMain;x.font='800 52px '+BF;x.fillText(String(m.birth_day),cx,872);x.font='700 26px "Archivo",system-ui,sans-serif';ls(x,'3px');x.fillText(mm,cx,904);ls(x,'0px');
  rr(x,420,984,440,56,28);x.fillStyle=F?'rgba(255,255,255,.12)':'#fff';x.fill();
  var url='startwithkunmi.vercel.app';x.font='600 28px "Archivo",system-ui,sans-serif';x.fillStyle=ink;
- if(LOGO){logoMark(x,430,992,40);x.textAlign='left';x.fillText(url,482,1024)}else{x.fillText(url,640,1024)}
+ logoMark(x,430,992,40);x.textAlign='left';x.fillText(url,482,1024);
  grain(x,W,W,9);
 }
+
 function bdayCard(m,cb){
  var fl=(document.fonts&&document.fonts.load)?Promise.all([document.fonts.load('800 60px "Bricolage Grotesque"'),document.fonts.load('italic 400 40px "Bricolage Grotesque"'),document.fonts.load('500 40px Archivo')]):Promise.resolve();
  Promise.race([fl,new Promise(function(r){setTimeout(r,1500)})]).catch(function(){}).then(function(){
@@ -150,6 +192,7 @@ function bdayCard(m,cb){
   if(m.has_photo)im.src='/api/members?photo='+m.id+'&code='+encodeURIComponent(PW);else go(null);
  });
 }
+
 function dlCard(id){var m=ALL.filter(function(x){return x.id==id})[0];if(!m)return;toast('Making card…');
  bdayCard(m,function(u){var l=document.createElement('a');l.href=u;l.download='birthday-'+(m.preferred_name||'member').replace(/\W+/g,'-').toLowerCase()+'.png';document.body.appendChild(l);l.click();l.remove()})}
 function load(pw,fromGate){
