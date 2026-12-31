@@ -421,7 +421,7 @@ function next(){
    if(!D.verificationSent){
     D.verificationSent=true;$('verifyCode').hidden=false;$('verifyHelp').textContent=j.message||'Enter the six-digit code sent to your email, then tap Verify email.';$('verifyCode').focus();c.firstChild.textContent='Verify email';
    }else{
-    D.emailVerified=true;c.firstChild.textContent='Next';i++;show();
+    D.emailVerified=true;D.founder=!!j.founder;if(D.founder)D.preferred_name='KUNMITHEGREAT';c.firstChild.textContent='Next';i++;show();
    }
   }).catch(function(e){c.disabled=false;c.firstChild.textContent=D.verificationSent?'Verify email':'Next';$('err').textContent=e.message||'Email verification failed. Try again.'});
   return;
