@@ -201,13 +201,13 @@ function bdayCard(m,cb){
  Promise.race([Promise.all([fl,LOGO_P]),new Promise(function(r){setTimeout(r,2000)})]).catch(function(){}).then(function(){
   var im=new Image(),go=function(img){var c=document.createElement('canvas');c.width=1080;c.height=1350;drawBday(c.getContext('2d'),m,img);cb(c.toDataURL('image/png'))};
   im.onload=function(){go(im)};im.onerror=function(){go(null)};
-  if(m.has_photo)im.src='/api/members?photo='+m.id+'&code='+encodeURIComponent(PW);else go(null);
+  if(m.has_photo)im.src='/api/members?photo='+m.id;else go(null);
  });
 }
 function dlCard(id){var m=ALL.filter(function(x){return x.id==id})[0];if(!m)return;toast('Making card…');
  bdayCard(m,function(u){var l=document.createElement('a');l.href=u;l.download='birthday-'+(m.preferred_name||'member').replace(/\W+/g,'-').toLowerCase()+'.png';document.body.appendChild(l);l.click();l.remove()})}
 function row(m){
- var av=m.has_photo?'<div class="av"><img loading="lazy" alt="" src="/api/members?photo='+m.id+'&code='+encodeURIComponent(PW)+'"></div>':'<div class="av">'+esc((m.preferred_name||'?').charAt(0).toUpperCase())+'</div>';
+ var av=m.has_photo?'<div class="av"><img loading="lazy" alt="" src="/api/members?photo='+m.id+'"></div>':'<div class="av">'+esc((m.preferred_name||'?').charAt(0).toUpperCase())+'</div>';
  var f=function(k,v,w){return v?'<div'+(w?' class="w"':'')+'><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>':''};
  var wa=m.whatsapp?'<div><dt>WhatsApp</dt><dd><a href="https://wa.me/'+esc(String(m.whatsapp).replace(/\D/g,''))+'" target="_blank" rel="noopener">'+esc(m.whatsapp)+'</a></dd></div>':'';
  var dt=f('Member No.',m.member_code)+f('Became a member',m.became_member_at||m.created_at?new Date(m.became_member_at||m.created_at).toLocaleString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Africa/Lagos'}).replace(/,/g,'')+' (WAT)':'')+f('Full name',m.full_name)+f('Pronoun',m.pronoun)+'<div><dt>Email</dt><dd><a href="mailto:'+esc(m.email)+'">'+esc(m.email)+'</a></dd></div>'+wa+f('Country (application)',m.country)+f('Based in',m.city)+f('School or organisation',m.org)+
@@ -220,7 +220,7 @@ function row(m){
   '<span class="bd"><b>'+m.birth_day+' '+MON[m.birth_month-1]+'</b><small>'+label(m.u)+'</small></span></button><dl class="dt">'+dt+'</dl></div>';
 }
 
-var KEY='swk_dash_pw',PW=null,ALL=[],WL=[],APPS={inbox:[],accepted:[],rejected:[]},MORE={inbox:false,accepted:false,rejected:false},CNT={inbox:0,accepted:0,rejected:0,unseen:0,total:0},INTAKE=null,ERR={},view='inbox',tab='overview',bTab='soon',bMonth='';
+var PW=null,ALL=[],WL=[],APPS={inbox:[],accepted:[],rejected:[]},MORE={inbox:false,accepted:false,rejected:false},CNT={inbox:0,accepted:0,rejected:0,unseen:0,total:0},INTAKE=null,ERR={},view='inbox',tab='overview',bTab='soon',bMonth='';
 var $=function(id){return document.getElementById(id)};
 var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
@@ -228,7 +228,7 @@ function until(d,m){var n=new Date(),a=new Date(n.getFullYear(),n.getMonth(),n.g
 function label(x){return x===0?'Today 🎉':(x===1?'Tomorrow':'In '+x+' days')}
 function toast(t){var e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(function(){e.classList.remove('on')},2200)}
 function fdate(v){return v?new Date(v).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):''}
-function api(path,opt){opt=opt||{};opt.headers=Object.assign({'x-admin-password':PW},opt.headers||{});
+function api(path,opt){opt=opt||{};opt.credentials='same-origin';
  return fetch(path,opt).then(function(r){return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}
   if(r.status===401)throw new Error('Wrong password.');if(!r.ok||!j)throw new Error((j&&j.error)||('Error '+r.status));return j})})}
 function soft(p,k){return p.then(function(){delete ERR[k]}).catch(function(e){if(e.message==='Wrong password.')throw e;ERR[k]=e.message})}
@@ -240,9 +240,12 @@ function loadAll(){
   soft(fetch('/api/intake',{cache:'no-store'}).then(function(r){return r.json()}).then(function(s){INTAKE=s}),'intake'),
   soft(loadApps('accepted',true),'apps'),soft(loadApps('rejected',true),'apps')])})
 }
-function login(pw,fromGate){PW=pw;return loadAll().then(function(){try{sessionStorage.setItem(KEY,pw)}catch(e){}$('gate').hidden=true;$('app').hidden=false;renderAll()})
- .catch(function(e){if(fromGate)$('ge').textContent=e.message==='Wrong password.'?e.message:('Could not load: '+e.message);else logout()})}
-function logout(){try{sessionStorage.removeItem(KEY)}catch(e){}PW=null;$('app').hidden=true;$('gate').hidden=false;$('gp').value=''}
+function login(pw,fromGate){
+ var start=fromGate?fetch('/api/admin-session',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})}).then(function(r){if(!r.ok)throw new Error(r.status===401?'Wrong password.':'Could not start session.') }):Promise.resolve();
+ return start.then(loadAll).then(function(){$('gate').hidden=true;$('app').hidden=false;renderAll()})
+  .catch(function(e){if(fromGate)$('ge').textContent=e.message==='Wrong password.'?e.message:('Could not load: '+e.message);else logout()})
+}
+function logout(){fetch('/api/admin-session',{method:'DELETE',credentials:'same-origin'});PW=null;$('app').hidden=true;$('gate').hidden=false;$('gp').value='';$('ge').textContent='';}
 
 /* ---------- intake text ---------- */
 function intakeState(){if(!INTAKE)return{open:null,t:'Unknown'};var s=INTAKE;
@@ -312,7 +315,7 @@ function exportWl(){var cols=['name','email','whatsapp','country','interest','su
 /* ---------- members ---------- */
 function renderMembers(){
  var el=$('p-members');if(!el.dataset.ready){el.dataset.ready=1;el.innerHTML='<div class="bar"><input class="sr" id="qm" placeholder="Search name, email, number or city" autocomplete="off"><a class="bt p" id="mx" href="#" target="_blank" style="text-decoration:none">Export CSV</a></div><p style="color:var(--mut);margin:12px 0" id="mc"></p><div class="list" id="ml"></div>';$('qm').oninput=renderMembers}
- $('mx').href='/api/members?format=csv&code='+encodeURIComponent(PW);
+ $('mx').href='/api/members?format=csv;
  var q=$('qm').value.trim().toLowerCase(),list=ALL.filter(function(m){return !q||[m.member_code,m.full_name,m.preferred_name,m.email,m.city].filter(Boolean).join(' ').toLowerCase().indexOf(q)>-1});
  $('mc').textContent=ALL.length+' members'+(q?' · '+list.length+' match':'');
  $('ml').innerHTML=list.length?list.map(row).join(''):'<div class="empty">'+(ALL.length?'No members match.':'No profiles yet. They appear here as members fill in the form.')+'</div>';
@@ -325,7 +328,7 @@ function renderBirthdays(){
  var q=$('qb').value.trim().toLowerCase(),list=ALL.filter(function(m){return (!q||[m.preferred_name,m.full_name].join(' ').toLowerCase().indexOf(q)>-1)&&(!bMonth||m.birth_month==bMonth)});
  if(bTab==='today')list=list.filter(function(m){return m.u===0});
  list=list.slice().sort(bTab==='all'?function(a,b){return a.birth_month-b.birth_month||a.birth_day-b.birth_day}:function(a,b){return a.u-b.u});
- $('bl').innerHTML=list.length?list.map(function(m){var av=m.has_photo?'<div class="av"><img loading="lazy" alt="" src="/api/members?photo='+m.id+'&code='+encodeURIComponent(PW)+'"></div>':'<div class="av">'+esc((m.preferred_name||'?').charAt(0).toUpperCase())+'</div>';
+ $('bl').innerHTML=list.length?list.map(function(m){var av=m.has_photo?'<div class="av"><img loading="lazy" alt="" src="/api/members?photo='+m.id+'"></div>':'<div class="av">'+esc((m.preferred_name||'?').charAt(0).toUpperCase())+'</div>';
   return '<div class="bi">'+av+'<span class="nm"><b>'+esc(m.preferred_name)+'</b><small>'+m.birth_day+' '+MON[m.birth_month-1]+' · '+label(m.u)+'</small></span><button class="dlc" style="margin:0" type="button" data-copy="'+m.id+'">Copy message</button><button class="dlc" style="margin:0" type="button" data-dl="'+m.id+'">Card</button></div>'}).join(''):'<div class="empty">'+(ALL.length?'No birthdays match.':'No members yet.')+'</div>';
 }
 function copyMsg(id){var m=ALL.filter(function(x){return x.id==id})[0];if(!m)return;var msg='Happy birthday '+m.preferred_name+'! 🎉 Everyone at Start With Kunmi is celebrating you today.';
@@ -371,8 +374,8 @@ document.addEventListener('click',function(e){
  if(t.closest('[data-more]')){var btn=t.closest('[data-more]');btn.disabled=true;loadApps(view,false).then(renderApps).catch(function(er){toast(er.message);btn.disabled=false});return}
  var h=t.closest('.rh');if(h&&h.nextElementSibling&&h.nextElementSibling.classList.contains('dt'))h.parentNode.classList.toggle('open');
 });
-var s0=null;try{s0=sessionStorage.getItem(KEY)}catch(e){}
-if(s0)login(s0,false);
+try{sessionStorage.removeItem('swk_dash_pw')}catch(e){}
+login(null,false);
 </script>
 </body>
 </html>
