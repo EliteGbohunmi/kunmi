@@ -89,13 +89,13 @@ export default async function handler(req) {
     const existing = await sql`
       SELECT id FROM waitlist WHERE LOWER(email) = LOWER(${email}) LIMIT 1
     `;
-    if (existing.length) return json({ success: true, duplicate: true });
+    if (existing.length) return json({ success: true });
 
     await sql`
       INSERT INTO waitlist (name, email, whatsapp, country, interest)
       VALUES (${name}, ${email}, ${whatsapp}, ${country}, ${interest})
     `;
-    return json({ success: true, duplicate: false });
+    return json({ success: true });
   } catch (err) {
     console.error('[waitlist] submission DB error:', err);
     return json({ error: 'We could not save your details. Please try again.' }, 500);
