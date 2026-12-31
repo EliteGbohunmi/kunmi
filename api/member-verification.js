@@ -108,7 +108,7 @@ export default async function handler(req, res) {
         VALUES (${hash(token)}, ${email}, ${expiresAt.toISOString()})`;
       await sql`DELETE FROM member_email_verifications WHERE email = ${email}`;
       res.setHeader('Set-Cookie', COOKIE + '=' + token + '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=' + SESSION_SECONDS);
-      return json(res, 200, { success: true });
+      return json(res, 200, { success: true, founder: email === FOUNDER });
     }
 
     return json(res, 400, { error: 'Unknown verification action.' });
