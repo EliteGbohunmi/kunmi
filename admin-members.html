@@ -81,7 +81,7 @@ main{max-width:980px;margin:0 auto;padding:32px 5vw 70px}
 </div>
 <div class="toast" id="toast"></div>
 <script>
-var PW=null,ALL=[],tab='all',$=function(id){return document.getElementById(id)};
+var ALL=[],tab='all',$=function(id){return document.getElementById(id)};
 var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function until(d,m){var n=new Date(),a=new Date(n.getFullYear(),n.getMonth(),n.getDate()),t=new Date(n.getFullYear(),m-1,d);if(t<a)t.setFullYear(t.getFullYear()+1);return Math.round((t-a)/864e5)}
@@ -232,7 +232,7 @@ $('list').onclick=function(e){var d=e.target.closest('[data-dl]');if(d){dlCard(d
 $('today').onclick=function(e){var d=e.target.closest('[data-dl]');if(d){dlCard(d.dataset.dl);return}var b=e.target.closest('button');if(!b)return;var m=ALL.filter(function(x){return x.id==b.dataset.id})[0];
  var msg='Happy birthday '+m.preferred_name+'! 🎉 Everyone at Start With Kunmi is celebrating you today.';
  (navigator.clipboard?navigator.clipboard.writeText(msg):Promise.reject()).then(function(){toast('Message copied')}).catch(function(){var t=document.createElement('textarea');t.value=msg;document.body.appendChild(t);t.select();try{document.execCommand('copy');toast('Message copied')}catch(x){toast('Copy failed')}t.remove()})};
-$('out').onclick=function(){fetch('/api/admin-session',{method:'DELETE',credentials:'same-origin'});PW=null;$('app').hidden=true;$('gate').hidden=false;$('gp').value='';$('ge').textContent=''};
+$('out').onclick=function(){fetch('/api/admin-session',{method:'DELETE',credentials:'same-origin'});$('app').hidden=true;$('gate').hidden=false;$('gp').value='';$('ge').textContent=''};
 try{sessionStorage.removeItem('swk_members_pw')}catch(e){}
 load(null,false);
 </script>
