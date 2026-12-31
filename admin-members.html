@@ -202,7 +202,7 @@ function load(pw,fromGate){
 }
 function match(m,q){if(!q)return true;return [m.member_code,m.full_name,m.preferred_name,m.email,m.city,m.focus,m.main_skill,m.org,m.country].filter(Boolean).join(' ').toLowerCase().indexOf(q)>-1}
 function row(m){
- var av=m.has_photo?'<div class="av"><img loading="lazy" alt="" src="/api/members?photo='+m.id+'+'"></div>':'<div class="av">'+esc((m.preferred_name||'?').charAt(0).toUpperCase())+'</div>';
+ var av=m.has_photo?'<div class="av"><img loading="lazy" alt="" src="/api/members?photo='+m.id"></div>':'<div class="av">'+esc((m.preferred_name||'?').charAt(0).toUpperCase())+'</div>';
  var f=function(k,v,w){return v?'<div'+(w?' class="w"':'')+'><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>':''};
  var wa=m.whatsapp?'<div><dt>WhatsApp</dt><dd><a href="https://wa.me/'+esc(String(m.whatsapp).replace(/\D/g,''))+'" target="_blank" rel="noopener">'+esc(m.whatsapp)+'</a></dd></div>':'';
  var dt=f('Member No.',m.member_code)+f('Became a member',m.became_member_at||m.created_at?new Date(m.became_member_at||m.created_at).toLocaleString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Africa/Lagos'}).replace(/,/g,'')+' (WAT)':'')+f('Full name',m.full_name)+f('Pronoun',m.pronoun)+'<div><dt>Email</dt><dd><a href="mailto:'+esc(m.email)+'">'+esc(m.email)+'</a></dd></div>'+wa+f('Country (application)',m.country)+f('Based in',m.city)+f('School or organisation',m.org)+
