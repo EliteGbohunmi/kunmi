@@ -154,11 +154,6 @@ export default async function handler(req, res) {
     return;
   }
 
-  if (await rateLimitRequest(req, 'application-submit', 5, 60)) {
-    res.status(429).json({ error: 'Too many submissions. Please try again in a minute.' });
-    return;
-  }
-
   let body;
   try {
     body = typeof req.body === 'object' && req.body !== null ? req.body : await readJson(req);
@@ -195,7 +190,11 @@ export default async function handler(req, res) {
     return;
   }
 
-  const emailNorm = String(body.email).trim();
+  const emailNorm = String(body.email).trim().toLowerCase();
+  if (await rateLimitRequest(req, 'application-submit', 5, 60, emailNorm)) {
+    res.status(429).json({ error: 'Too many submissions from this email. Please try again in a minute.' });
+    return;
+  }
   const name = String(body.name).trim();
   const whatsapp = String(body.whatsapp).trim();
   const country = String(body.country).trim();
