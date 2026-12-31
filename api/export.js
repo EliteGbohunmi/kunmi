@@ -42,7 +42,7 @@ export default async function handler(req) {
     });
   } catch (err) {
     console.error('[export] DB error:', err);
-    return new Response('Server error', { status: 500 });
+    return new Response('Server error', { status: 500, headers: { 'cache-control': 'no-store' } });
   }
 }
 
