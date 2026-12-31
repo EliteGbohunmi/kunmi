@@ -47,5 +47,16 @@ export async function rateLimitKey(key, maxHits, windowSeconds) {
 export async function rateLimitRequest(req, scope, maxHits, windowSeconds, extra = '') {
   const forwarded = header(req, 'x-forwarded-for');
   const ip = header(req, 'x-real-ip') || (forwarded ? forwarded.split(',')[0].trim() : 'unknown');
-  return rateLimitKey(scope + ':' + ip + ':' + extra, maxHits, windowSeconds);
+
+  // When a stable user identifier is available, do not apply the normal
+  // per-user limit to the whole shared network. Keep a much higher network
+  // ceiling for broad abuse, and enforce the normal limit per identifier.
+  if (extra) {
+    const networkBlocked = await rateLimitKey(scope + ':network:' + ip, maxHits * 20, windowSeconds);
+    if (networkBlocked) return true;
+    return rateLimitKey(scope + ':identity:' + String(extra).trim().toLowerCase(), maxHits, windowSeconds);
+  }
+
+  // Endpoints without a user identifier retain their IP-based protection.
+  return rateLimitKey(scope + ':ip:' + ip, maxHits, windowSeconds);
 }
