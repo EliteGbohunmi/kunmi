@@ -1,4 +1,4 @@
-import { createAdminSession, clearAdminSessionCookie } from './_admin-auth.js';
+import { createAdminSession, clearAdminSessionCookie, isSameOriginRequest } from './_admin-auth.js';
 import { rateLimitRequest } from './_rate-limit.js';
 
 export const config = { runtime: 'edge' };
@@ -20,9 +20,11 @@ function json(data, status = 200, headers = {}) {
 
 export default async function handler(req) {
   if (req.method === 'DELETE') {
+    if (!isSameOriginRequest(req)) return json({ error: 'Invalid request origin' }, 403);
     return json({ success: true }, 200, { 'set-cookie': clearAdminSessionCookie() });
   }
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  if (!isSameOriginRequest(req)) return json({ error: 'Invalid request origin' }, 403);
   if (await rateLimitRequest(req, 'admin-login', 10, 900)) return json({ error: 'Too many login attempts. Wait 15 minutes and try again.' }, 429);
 
   const expected = process.env.ADMIN_PASSWORD;
