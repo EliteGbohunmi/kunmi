@@ -851,6 +851,7 @@ table.leads td.td-muted{
         startPolling();
         loadWaitlist(false);
         if (window.loadUnifiedMembers) window.loadUnifiedMembers(password);
+        window.dispatchEvent(new Event('swk-admin-ready'));
 
       })
       .catch(function(err){
@@ -1664,7 +1665,7 @@ function renderReviews(){var a=cfg.reviews||[];$('uReviewList').innerHTML=a.leng
 $('uAddReview').onclick=function(){cfg.reviews=cfg.reviews||[];cfg.reviews.push({n:'',r:'Member of SWK',t:'',i:''});renderReviews()};
 $('uSaveReviews').onclick=function(){var reviews=[].slice.call($('uReviewList').querySelectorAll('[data-review]')).map(function(c){var x={};c.querySelectorAll('[data-k]').forEach(function(f){x[f.dataset.k]=f.value});return x});$('uReviewStatus').textContent='Saving…';api('/api/admin-config',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({reviews:reviews})}).then(function(r){if(!r.ok)throw Error('Could not save reviews');return r.json()}).then(function(d){cfg=d;renderReviews();$('uReviewStatus').textContent='Saved.'}).catch(function(e){$('uReviewStatus').textContent=e.message})};
 $('uSendCampaign').onclick=function(){var b=$('uSendCampaign'),out=$('uCampaignResult');if(!confirm('Send this email to everyone in the selected audience?'))return;b.disabled=true;b.textContent='Sending…';api('/api/admin-email',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({audience:$('uAudience').value,subject:$('uSubject').value,message:$('uMessage').value})}).then(function(r){return r.json().then(function(d){if(!r.ok)throw Error(d.error||'Campaign failed');return d})}).then(function(d){out.textContent='Sent '+d.sent+' of '+d.total+'. Failed: '+d.failed+'.'}).catch(function(e){out.textContent=e.message}).finally(function(){b.disabled=false;b.textContent='Send campaign'})};
-loadConfig();showPage('overview');
+window.addEventListener('swk-admin-ready',function(){loadConfig();showPage('overview')});
 })();</script>
 </body>
 </html>
