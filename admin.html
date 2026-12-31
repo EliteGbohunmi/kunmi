@@ -605,6 +605,63 @@ table.leads td.td-muted{
 .u-table{width:100%;border-collapse:collapse;font-size:.82rem}.u-table th,.u-table td{padding:11px 9px;text-align:left;border-bottom:1px solid var(--border-soft);vertical-align:top}.u-table th{font-size:.7rem;color:var(--muted);text-transform:uppercase}
 .u-review{border:1px solid var(--border);border-radius:12px;padding:14px;margin:10px 0;background:#fff}.u-review-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.u-bday{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--border-soft)}.u-status{font-size:.72rem;font-weight:700;color:var(--green)}
 @media(max-width:720px){.u-grid{grid-template-columns:1fr 1fr}.u-review-grid{grid-template-columns:1fr}.unified-nav{padding-inline:5vw}.u-stat{padding:14px}.u-stat strong{font-size:1.7rem}}@media(max-width:430px){.u-grid{grid-template-columns:1fr}}
+
+/* Unified workspace shell — sidebar-first layout */
+:root{--ws-ink:#17152a;--ws-muted:#817e91;--ws-sidebar:#17162a;--ws-sidebar-muted:#a6a3b5;--ws-active:#39235f;--ws-border:#e8e5ef;--ws-bg:#f6f4fa}
+body{background:var(--ws-bg)}
+.dash{min-height:100vh}
+.dash-top{background:#111326;border-bottom:1px solid rgba(255,255,255,.08);padding:1rem 2.25rem;position:sticky;top:0;z-index:40}
+.dash-top-brand{color:#fff}.dash-top-brand em{color:#c5a3ff}.dash-top-actions a,.dash-top-actions button{border-color:rgba(255,255,255,.2);color:#eee}
+.workspace-shell{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:calc(100vh - 68px)}
+.workspace-sidebar{background:var(--ws-sidebar);color:#fff;display:flex;flex-direction:column;padding:24px 16px 18px;min-height:calc(100vh - 68px);position:sticky;top:68px;height:calc(100vh - 68px);overflow-y:auto}
+.sidebar-brand{display:flex;align-items:center;gap:11px;padding:0 7px 27px}
+.brand-mark{width:39px;height:39px;border-radius:12px;background:#4a2c7b;color:#fff;display:grid;place-items:center;font:800 .72rem var(--font-display);letter-spacing:-.04em}
+.sidebar-brand strong{display:block;font-size:.76rem;letter-spacing:.045em;color:#fff}.sidebar-brand small{display:block;color:#aaa6bb;font-size:.7rem;margin-top:3px}
+.sidebar-label{font-size:.62rem;letter-spacing:.13em;font-weight:700;color:#858197;padding:0 11px 10px}
+.unified-nav{display:grid;gap:5px;position:static;padding:0;background:transparent;border:0;overflow:visible}
+.unified-nav button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;flex:initial;border:0;border-radius:9px;background:transparent;color:var(--ws-sidebar-muted);padding:11px 12px;font-size:.82rem;font-weight:600;white-space:nowrap;transition:background .18s,color .18s}
+.unified-nav button:hover{background:rgba(255,255,255,.07);color:#fff}
+.unified-nav button.active{background:var(--ws-active);color:#fff;box-shadow:inset 3px 0 #b98aff}
+.nav-ico{width:18px;text-align:center;font-size:1rem;opacity:.9}
+.sidebar-divider{height:1px;background:rgba(255,255,255,.1);margin:12px 4px}
+.sidebar-foot{margin-top:auto;padding:18px 9px 4px;border-top:1px solid rgba(255,255,255,.1);font-size:.7rem;color:#a9a5b7;display:flex;align-items:center;gap:9px}
+.admin-dot{width:7px;height:7px;border-radius:50%;background:#35c98b;box-shadow:0 0 0 4px rgba(53,201,139,.12)}
+.workspace-main{min-width:0;overflow:hidden}
+.dash-inner{max-width:1500px;padding:34px clamp(20px,3vw,48px) 56px}
+.unified-page{padding:0 0 36px}
+.u-head{margin-bottom:24px}.u-head h1{font-size:clamp(1.7rem,3vw,2.35rem);color:#211a38}
+.u-head p{color:#777286}
+.u-grid{gap:16px}.u-stat,.u-card{border-color:#e8e4ef;box-shadow:0 5px 22px rgba(37,25,62,.045);border-radius:15px}
+.u-stat{min-height:112px}.u-stat strong{color:#281744}.u-card h3{color:#26183e}
+.u-btn{background:#4a0d8f}.u-btn:hover{background:#35066b}
+#dailyBirthdayPanel{border-color:#e7e0f1!important;box-shadow:0 5px 22px rgba(37,25,62,.045)}
+/* Legacy application, waitlist and member views now occupy the same workspace */
+#applicationsStat,#applicationsSearch,#applicationsViewRow,#applicationsFilters,#cardsView,#tableView,#loadMoreWrap,#waitlistPanel,#membersPanel{max-width:100%}
+@media(max-width:800px){
+ .workspace-shell{grid-template-columns:1fr;min-height:calc(100vh - 62px)}
+ .workspace-sidebar{position:sticky;top:62px;z-index:30;height:auto;min-height:0;padding:10px 12px;background:#17162a;overflow:visible}
+ .sidebar-brand,.sidebar-label,.sidebar-foot,.sidebar-divider{display:none}
+ .unified-nav{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding:0}
+ .unified-nav::-webkit-scrollbar{display:none}
+ .unified-nav button{width:auto;flex:0 0 auto;padding:10px 12px;font-size:.75rem}
+ .unified-nav button.active{box-shadow:inset 0 -2px #b98aff}
+ .nav-ico{display:none}
+ .workspace-main{min-width:0}
+ .dash-inner{padding:24px 18px 44px}
+}
+@media(max-width:600px){
+ .dash-top{padding:13px 18px}
+ .dash-top-brand{font-size:.78rem}
+ .dash-top-actions{gap:6px}
+ .dash-top-actions a{font-size:.7rem;padding:7px}
+ .dash-inner{padding:20px 15px 40px}
+ .u-grid{grid-template-columns:1fr 1fr;gap:10px}
+ .u-stat{padding:13px;min-height:98px}
+ .u-stat strong{font-size:1.55rem}
+ .u-card{padding:15px}
+}
+@media(max-width:390px){.u-grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -645,7 +702,25 @@ table.leads td.td-muted{
   </div>
 
 
-<nav class="unified-nav" id="unifiedNav" aria-label="Dashboard navigation"><button data-page="overview" class="active">Overview</button><button data-page="applications">Applications</button><button data-page="waitlist">Waitlist</button><button data-page="members">Members</button><button data-page="email">Email campaigns</button><button data-page="reviews">Reviews</button><button data-page="analytics">Analytics</button><button data-page="birthdays">Birthdays</button><button data-page="settings">Settings</button></nav>
+<div class="workspace-shell">
+<aside class="workspace-sidebar">
+ <div class="sidebar-brand"><span class="brand-mark">SWK</span><div><strong>START WITH KUNMI</strong><small>Management workspace</small></div></div>
+ <div class="sidebar-label">WORKSPACE</div>
+ <nav class="unified-nav" id="unifiedNav" aria-label="Dashboard navigation">
+  <button data-page="overview" class="active"><span class="nav-ico">▦</span>Overview</button>
+  <button data-page="applications"><span class="nav-ico">♙</span>Applications</button>
+  <button data-page="waitlist"><span class="nav-ico">♧</span>Waitlist</button>
+  <button data-page="members"><span class="nav-ico">♧</span>Members</button>
+  <button data-page="email"><span class="nav-ico">✉</span>Email campaigns</button>
+  <button data-page="reviews"><span class="nav-ico">▢</span>Reviews</button>
+  <button data-page="analytics"><span class="nav-ico">⌁</span>Analytics</button>
+  <button data-page="birthdays"><span class="nav-ico">♡</span>Birthdays</button>
+  <div class="sidebar-divider"></div>
+  <button data-page="settings"><span class="nav-ico">⚙</span>Settings</button>
+ </nav>
+ <div class="sidebar-foot"><span class="admin-dot"></span> Admin workspace</div>
+</aside>
+<div class="workspace-main">
   <div class="dash-inner">
 
     <section class="card" id="dailyBirthdayPanel" style="margin:0 0 1.5rem;padding:1.25rem 1.35rem">
@@ -758,6 +833,7 @@ table.leads td.td-muted{
     </div>
 
   </div>
+</div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite">
@@ -1651,7 +1727,23 @@ function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'
 function auth(){return sessionStorage.getItem('swk_admin_pw')||''}
 function api(url,o){o=o||{};o.headers=Object.assign({'x-admin-password':auth()},o.headers||{});return fetch(url,o)}
 function hideLegacy(){['applicationsStat','applicationsSearch','applicationsViewRow','applicationsFilters','cardsView','tableView','loadMoreWrap','waitlistPanel','membersPanel','dailyBirthdayPanel','sectionSwitch'].forEach(function(id){var e=$(id);if(e)e.classList.add('view-hidden')})}
-function showPage(p){nav.querySelectorAll('[data-page]').forEach(function(b){b.classList.toggle('active',b.dataset.page===p)});['overview','email','reviews','analytics','birthdays','settings'].forEach(function(k){$('u'+k.charAt(0).toUpperCase()+k.slice(1)).classList.toggle('view-hidden',k!==p)});if(['applications','waitlist','members'].includes(p)){hideLegacy();var b=document.querySelector('[data-section="'+p+'"]');if(b)b.click();return}hideLegacy();$('dailyBirthdayPanel').classList.toggle('view-hidden',p!=='overview');$('dashSectionName').textContent=p.charAt(0).toUpperCase()+p.slice(1);if(p==='overview')loadOverview();if(p==='analytics')renderAnalytics();if(p==='birthdays')renderBirthdays();if(p==='settings')fillSettings();if(p==='reviews')renderReviews()}
+function showPage(p){
+ nav.querySelectorAll('[data-page]').forEach(function(b){b.classList.toggle('active',b.dataset.page===p)});
+ ['overview','email','reviews','analytics','birthdays','settings'].forEach(function(k){var el=$('u'+k.charAt(0).toUpperCase()+k.slice(1));if(el)el.classList.toggle('view-hidden',k!==p)});
+ $('dailyBirthdayPanel').classList.add('view-hidden');
+ hideLegacy();
+ $('dashSectionName').textContent=p.charAt(0).toUpperCase()+p.slice(1);
+ if(p==='applications'||p==='waitlist'||p==='members'){
+  var b=document.querySelector('[data-section="'+p+'"]');if(b)b.click();
+  if(p==='members'&&window.loadUnifiedMembers)window.loadUnifiedMembers(auth());
+  return;
+ }
+ if(p==='overview'){$('dailyBirthdayPanel').classList.remove('view-hidden');loadOverview()}
+ if(p==='analytics')renderAnalytics();
+ if(p==='birthdays')renderBirthdays();
+ if(p==='settings')fillSettings();
+ if(p==='reviews')renderReviews();
+}
 nav.addEventListener('click',function(e){var b=e.target.closest('[data-page]');if(b)showPage(b.dataset.page)});document.addEventListener('click',function(e){var b=e.target.closest('[data-jump]');if(b)showPage(b.dataset.jump)});
 function loadData(){return Promise.all([api('/api/submissions?view=table').then(function(r){if(!r.ok)throw Error('Applications unavailable');return r.json()}),api('/api/waitlist').then(function(r){if(!r.ok)throw Error('Waitlist unavailable');return r.json()}),api('/api/members').then(function(r){if(!r.ok)throw Error('Members unavailable');return r.json()})]).then(function(a){metrics={apps:a[0].counts.total||0,wait:a[1].count||0,members:(a[2].members||[]).length,counts:a[0].counts||{},memberRows:a[2].members||[]};return metrics})}
 function loadOverview(){loadData().then(function(m){$('uApps').textContent=m.apps.toLocaleString();$('uWait').textContent=m.wait.toLocaleString();$('uMembers').textContent=m.members.toLocaleString();$('uAppsSub').textContent=(m.counts.unseen||0)+' unseen applications';$('uPipeline').textContent=(m.counts.inbox||0)+' in inbox · '+(m.counts.accepted||0)+' accepted · '+(m.counts.rejected||0)+' rejected';var d=new Date(),b=m.memberRows.filter(function(x){return +x.birth_day===d.getDate()&&+x.birth_month===d.getMonth()+1});$('uTodayBirthdays').innerHTML=b.length?b.map(function(x){return '<div class="u-bday"><b>'+esc(x.preferred_name||x.full_name)+'</b><span class="u-status">Today</span></div>'}).join(''):'<p>No birthdays today.</p>';if(window.loadUnifiedMembers)window.loadUnifiedMembers(auth())}).catch(function(e){$('uPipeline').textContent=e.message;$('uTodayBirthdays').textContent='Birthday data unavailable.'})}
