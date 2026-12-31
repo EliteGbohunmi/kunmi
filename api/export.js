@@ -34,6 +34,7 @@ export default async function handler(req) {
       status: 200,
       headers: {
         'content-type': 'text/csv; charset=utf-8',
+        'cache-control': 'no-store',
         'content-disposition': `attachment; filename="swk-applications-${new Date().toISOString().slice(0,10)}.csv"`,
       },
     });
