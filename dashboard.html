@@ -220,7 +220,7 @@ function row(m){
   '<span class="bd"><b>'+m.birth_day+' '+MON[m.birth_month-1]+'</b><small>'+label(m.u)+'</small></span></button><dl class="dt">'+dt+'</dl></div>';
 }
 
-var PW=null,ALL=[],WL=[],APPS={inbox:[],accepted:[],rejected:[]},MORE={inbox:false,accepted:false,rejected:false},CNT={inbox:0,accepted:0,rejected:0,unseen:0,total:0},INTAKE=null,ERR={},view='inbox',tab='overview',bTab='soon',bMonth='';
+var ALL=[],WL=[],APPS={inbox:[],accepted:[],rejected:[]},MORE={inbox:false,accepted:false,rejected:false},CNT={inbox:0,accepted:0,rejected:0,unseen:0,total:0},INTAKE=null,ERR={},view='inbox',tab='overview',bTab='soon',bMonth='';
 var $=function(id){return document.getElementById(id)};
 var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
@@ -245,7 +245,7 @@ function login(pw,fromGate){
  return start.then(loadAll).then(function(){$('gate').hidden=true;$('app').hidden=false;renderAll()})
   .catch(function(e){if(fromGate)$('ge').textContent=e.message==='Wrong password.'?e.message:('Could not load: '+e.message);else logout()})
 }
-function logout(){fetch('/api/admin-session',{method:'DELETE',credentials:'same-origin'});PW=null;$('app').hidden=true;$('gate').hidden=false;$('gp').value='';$('ge').textContent='';}
+function logout(){fetch('/api/admin-session',{method:'DELETE',credentials:'same-origin'});$('app').hidden=true;$('gate').hidden=false;$('gp').value='';$('ge').textContent='';}
 
 /* ---------- intake text ---------- */
 function intakeState(){if(!INTAKE)return{open:null,t:'Unknown'};var s=INTAKE;
@@ -343,7 +343,7 @@ function renderSettings(){
   '<label class="o"><input type="radio" name="mode" value="auto"'+(mode==='auto'?' checked':'')+'><span><b>Open until a date</b><br><small style="color:var(--mut)">The site shows a countdown and switches to the waitlist by itself. Uses your device’s time zone.</small><input type="datetime-local" id="closeAt" value="'+cv+'"></span></label>'+
   '<label class="o"><input type="radio" name="mode" value="closed"'+(mode==='closed'?' checked':'')+'><span><b>Closed</b><br><small style="color:var(--mut)">Visitors can only join the waitlist.</small></span></label>'+
   '<div class="acts"><button class="bt p" type="button" id="saveIntake">Save</button></div><p class="msg" id="imsg"></p><p style="color:var(--mut);font-size:.85rem">The website and the application form both follow this. Visitors see the change the next time the page loads.</p></div>'+
-  '<div class="set"><h3 style="font:700 1.2rem var(--disp);letter-spacing:-.02em">Session</h3><p style="color:var(--mut);margin:6px 0 10px">Logging out clears the password from this browser.</p><button class="bt r" type="button" id="out2">Log out</button></div>';
+  '<div class="set"><h3 style="font:700 1.2rem var(--disp);letter-spacing:-.02em">Session</h3><p style="color:var(--mut);margin:6px 0 10px">Logging out ends this admin session in this browser.</p><button class="bt r" type="button" id="out2">Log out</button></div>';
  $('saveIntake').onclick=saveIntake;$('out2').onclick=logout;
 }
 function saveIntake(){
