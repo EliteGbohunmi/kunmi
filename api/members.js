@@ -18,7 +18,7 @@ export default async function handler(req, res) {
       const rows = await sql`SELECT photo FROM members WHERE id = ${parseInt(req.query.photo, 10) || 0}`;
       if (!rows.length || !rows[0].photo) return res.status(404).end();
       res.setHeader('Content-Type', 'image/jpeg');
-      res.setHeader('Cache-Control', 'private, max-age=86400');
+      res.setHeader('Cache-Control', 'private, no-store');
       return res.status(200).send(Buffer.from(rows[0].photo.split(',')[1], 'base64'));
     }
 
@@ -41,10 +41,12 @@ export default async function handler(req, res) {
         'wants_partner', 'availability', 'activities', 'heard_from', 'extra_note', 'question_for_kunmi', 'created_at'];
       const lines = [cols.join(',')].concat(members.map(m => cols.map(c => csvCell(m[c])).join(',')));
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
       res.setHeader('Content-Disposition', 'attachment; filename="swk-members.csv"');
       return res.status(200).send(lines.join('\n'));
     }
 
+    res.setHeader('Cache-Control', 'no-store');
     return res.status(200).json({ members });
   } catch (err) {
     console.error('[members] error:', err);
