@@ -92,14 +92,42 @@ h3.sh a{font:600 .85rem 'Archivo',sans-serif;color:var(--pu);cursor:pointer}
 .dt .bt{margin-right:8px}
 .bi{display:flex;align-items:center;gap:14px;padding:12px 16px;border-top:1px solid var(--bd)}.bi:first-child{border-top:0}
 .bi .nm{flex:1;min-width:0}
+
+/* Fixed sidebar workspace navigation */
+.nv{position:fixed;inset:0 auto 0 0;width:248px;max-width:82vw;height:100dvh;margin:0;padding:26px 16px;background:#140A2A;color:#fff;z-index:30;overflow-y:auto}
+.side-brand{font:700 1.15rem var(--disp);letter-spacing:-.03em;padding:4px 10px 28px;color:#fff}
+.side-brand em{font-weight:400;color:#b08ae8}
+.side-brand small{display:block;margin-top:7px;font:600 .65rem 'Archivo',sans-serif;letter-spacing:.14em;color:rgba(255,255,255,.48)}
+.nv .side-links{display:flex;flex-direction:column;gap:6px;margin:0;overflow:visible}
+.nv .side-links button{width:100%;text-align:left;border:0;border-radius:10px;background:transparent;color:rgba(255,255,255,.72);padding:12px 14px;font-size:.92rem;font-weight:600;white-space:normal}
+.nv .side-links button:hover{background:rgba(255,255,255,.08);color:#fff}
+.nv .side-links button.on{background:rgba(123,75,201,.3);color:#fff;box-shadow:inset 3px 0 0 #F500E0}
+header{margin-left:248px;padding-left:28px;padding-right:28px}
+main{margin-left:248px;max-width:none;padding-left:clamp(24px,4vw,64px);padding-right:clamp(24px,4vw,64px)}
+.nav-toggle{display:none!important}
+.nav-shade{display:none}
+@media(max-width:760px){
+ .nv{transform:translateX(-105%);transition:transform .24s ease;box-shadow:12px 0 35px rgba(0,0,0,.22)}
+ body.nav-open .nv{transform:translateX(0)}
+ .nav-shade{position:fixed;inset:0;background:rgba(12,7,24,.52);border:0;z-index:29}
+ body.nav-open .nav-shade{display:block}
+ header{margin-left:0;padding:12px 16px;flex-wrap:nowrap}
+ header .gb{flex:1;min-width:0;font-size:.94rem}
+ header>div{gap:6px}
+ header a,header button{padding:7px 9px}
+ .nav-toggle{display:inline-flex!important;align-items:center;justify-content:center;width:38px;height:38px;padding:0!important;border-radius:9px!important;font-size:1.15rem!important;flex:0 0 auto}
+ main{margin-left:0;padding:24px 18px 60px}
+}
+@media(prefers-reduced-motion:reduce){.nv{transition:none}}
+
 </style>
 </head>
 <body>
 <div class="gate" id="gate"><form id="gf"><div class="gb">Start <em>with</em> Kunmi</div><h1>Dashboard</h1><p>Enter the team password.</p>
  <input type="password" id="gp" placeholder="Password" autocomplete="current-password" required><button>Enter</button><p class="ge" id="ge"></p></form></div>
 <div id="app" hidden>
- <header><span class="gb">Start <em>with</em> Kunmi · Admin</span><div><button id="refresh" type="button">Refresh</button><button id="out" type="button">Log out</button></div></header>
- <div class="nv"><div class="tabs" id="tabs"><button data-p="overview" class="on">Overview</button><button data-p="applications">Applications</button><button data-p="waitlist">Waitlist</button><button data-p="members">Members</button><button data-p="birthdays">Birthdays</button><button data-p="settings">Settings</button></div></div>
+ <header><button class="nav-toggle" id="navToggle" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">☰</button><span class="gb">Start <em>with</em> Kunmi · Admin</span><div><button id="refresh" type="button">Refresh</button><button id="out" type="button">Log out</button></div></header>
+ <aside class="nv" id="sidebar"><div class="side-brand">Start <em>with</em> Kunmi <small>ADMIN WORKSPACE</small></div><nav class="side-links" id="tabs" aria-label="Dashboard navigation"><button data-p="overview" class="on">Overview</button><button data-p="applications">Applications</button><button data-p="waitlist">Waitlist</button><button data-p="members">Members</button><button data-p="birthdays">Birthdays</button><button data-p="settings">Settings</button></nav></aside><button class="nav-shade" id="navShade" type="button" aria-label="Close navigation"></button>
  <main><div id="note"></div>
   <section id="p-overview"></section><section id="p-applications" hidden></section><section id="p-waitlist" hidden></section>
   <section id="p-members" hidden></section><section id="p-birthdays" hidden></section><section id="p-settings" hidden></section></main></div>
@@ -325,7 +353,10 @@ function saveIntake(){
 
 /* ---------- wiring ---------- */
 function renderAll(){renderNote();renderOverview();renderApps();renderWaitlist();renderMembers();renderBirthdays();renderSettings()}
-function go(p){tab=p;[].forEach.call($('tabs').children,function(b){b.classList.toggle('on',b.dataset.p===p)});['overview','applications','waitlist','members','birthdays','settings'].forEach(function(x){$('p-'+x).hidden=x!==p});window.scrollTo({top:0})}
+function go(p){tab=p;[].forEach.call($('tabs').children,function(b){b.classList.toggle('on',b.dataset.p===p)});['overview','applications','waitlist','members','birthdays','settings'].forEach(function(x){$('p-'+x).hidden=x!==p});closeNav();window.scrollTo({top:0})}
+function closeNav(){document.body.classList.remove('nav-open');$('navToggle').setAttribute('aria-expanded','false');$('navToggle').setAttribute('aria-label','Open navigation')}
+$('navToggle').onclick=function(){var open=!document.body.classList.contains('nav-open');document.body.classList.toggle('nav-open',open);this.setAttribute('aria-expanded',String(open));this.setAttribute('aria-label',open?'Close navigation':'Open navigation')};
+$('navShade').onclick=closeNav;
 $('tabs').onclick=function(e){var b=e.target.closest('button');if(b)go(b.dataset.p)};
 $('gf').onsubmit=function(e){e.preventDefault();$('ge').textContent='';login($('gp').value.trim(),true)};
 $('out').onclick=logout;
