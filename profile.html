@@ -181,6 +181,10 @@ footer{margin-top:64px;background:#140A2A;color:#fff;padding:44px 16px 24px}
 .fz{margin-top:30px;padding-top:18px;border-top:1px solid rgba(255,255,255,.14);display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;color:rgba(255,255,255,.45);font-size:.82rem}
 canvas.cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:98}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rise,.wd,.rv,.rv li,.rv .fq>div,.sn-in,.nd{opacity:1;transform:none}.ld{display:none}}
+ .verify-box{margin:0 0 18px;padding:16px;border:1px solid #ded6e9;border-radius:12px;background:#fff}
+ .verify-box p{font-size:.9rem;color:#6E6660;margin:5px 0 10px}
+ .verify-box input{width:100%;max-width:260px;padding:12px;border:1px solid #cfc5dc;border-radius:9px;font:inherit;letter-spacing:.18em}
+ .verify-box input[hidden]{display:none}
 </style>
 <noscript><style>.rise,.wd,.rv,.rv li,.rv .fq>div,.sn-in,.nd{opacity:1;transform:none}.ld{display:none}body.lock{overflow:auto;height:auto}</style></noscript>
 </head>
@@ -338,6 +342,7 @@ function shrink(file,cb){
 function show(){
  var s=S[i];
  $('qs').innerHTML='<div class="swap" style="--dx:'+(26*dir)+'px">'+s.f.map(fld).join('')+
+ (i===0?'<div class="verify-box" id="verifyBox"><b>Email verification</b><p id="verifyHelp">We will send a six-digit code to the email address above when you tap Next.</p><input id="verifyCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" hidden></div>':'')+
  (i===S.length-1?'<input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">':'')+'</div>';
  $('nav').innerHTML=(i>0?'<button class="btn back" id="back" type="button">Back</button>':'')+
  '<button class="btn go" id="next" type="button"><span>'+(i===S.length-1?'Submit':'Next')+'</span>'+ARROW+'</button>';
