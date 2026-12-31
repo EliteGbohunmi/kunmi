@@ -1,5 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import { verifyAdminSession } from './_admin-auth.js';
+import { rateLimitRequest } from './_rate-limit.js';
 
 export const config = { runtime: 'edge' };
 
@@ -9,6 +10,7 @@ export default async function handler(req) {
   if (req.method !== 'GET') return json({ error: 'Method not allowed' }, 405);
 
   if (!await verifyAdminSession(req)) return json({ error: 'Unauthorized' }, 401);
+  if (await rateLimitRequest(req, 'admin-submissions', 90, 60)) return json({ error: 'Too many requests. Please slow down.' }, 429);
 
   const url = new URL(req.url);
   const view = url.searchParams.get('view'); // 'inbox' | 'accepted' | 'rejected' | 'table' | null
