@@ -77,6 +77,10 @@ export default async function handler(req, res) {
 
     if (action === 'send') {
       if (await rateLimitRequest(req, 'member-code-send', 3, 3600) || await rateLimitKey('member-code-send-email:' + email, 3, 3600)) return json(res, 429, { error: 'Too many code requests. Try again later.' });
+      if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
+        console.error('[member-verification] Email delivery is not configured');
+        return json(res, 503, { error: 'Email verification is temporarily unavailable. Please try again later.' });
+      }
       if (!await isMember(email)) {
         // Do not reveal whether an address belongs to a member.
         return json(res, 200, { success: true, message: 'If this email belongs to an accepted member, a code will arrive shortly.' });
@@ -90,7 +94,12 @@ export default async function handler(req, res) {
         VALUES (${email}, ${hashCode(code)}, NOW() + INTERVAL '10 minutes', 0, NOW())
         ON CONFLICT (email) DO UPDATE SET code_hash = EXCLUDED.code_hash,
         expires_at = EXCLUDED.expires_at, attempts = 0, sent_at = NOW()`;
-      await sendCode(email, code);
+      try {
+        await sendCode(email, code);
+      } catch (err) {
+        console.error('[member-verification] Email delivery failed:', err.message);
+        return json(res, 200, { success: true, message: 'If this email belongs to an accepted member, a code will arrive shortly.' });
+      }
       return json(res, 200, { success: true, message: 'If this email belongs to an accepted member, a code will arrive shortly.' });
     }
 
