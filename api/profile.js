@@ -46,12 +46,12 @@ async function pushToSheet(row) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-  if (await rateLimitRequest(req, 'member-profile-submit', 10, 3600)) return res.status(429).json({ error: 'Too many profile submissions. Please try again later.' });
   const b = (typeof req.body === 'object' && req.body) ? req.body : {};
   if (JSON.stringify(b).length > 200000) return res.status(413).json({ error: 'Profile submission is too large.' });
   if (s(b.website)) return res.status(200).json({ success: true });
 
   const email = (s(b.email, 200) || '').toLowerCase();
+  if (email && await rateLimitRequest(req, 'member-profile-submit', 10, 3600, email)) return res.status(429).json({ error: 'Too many profile submissions from this email. Please try again later.' });
   const photo = (typeof b.photo === 'string' && b.photo.length < 150000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(b.photo)) ? b.photo : null;
   const day = parseInt(b.birth_day, 10);
   const month = parseInt(b.birth_month, 10);
