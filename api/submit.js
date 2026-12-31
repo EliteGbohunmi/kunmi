@@ -255,7 +255,7 @@ export default async function handler(req, res) {
       });
     }
 
-    res.status(200).json({ success: true, id: resultId, duplicate: wasDuplicate });
+    res.status(200).json({ success: true });
   } catch (err) {
     console.error('[submit] DB error:', err);
     res.status(500).json({ error: 'Something went wrong. Please try again.' });
