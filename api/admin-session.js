@@ -1,0 +1,37 @@
+import { createAdminSession, clearAdminSessionCookie } from './_admin-auth.js';
+
+export const config = { runtime: 'edge' };
+
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers },
+  });
+}
+
+export default async function handler(req) {
+  if (req.method === 'DELETE') {
+    return json({ success: true }, 200, { 'set-cookie': clearAdminSessionCookie() });
+  }
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+
+  const expected = process.env.ADMIN_PASSWORD;
+  if (!expected) {
+    console.error('[admin-session] ADMIN_PASSWORD is not configured');
+    return json({ error: 'Admin login is not configured' }, 500);
+  }
+
+  let body;
+  try { body = await req.json(); } catch { return json({ error: 'Invalid request' }, 400); }
+  if (typeof body.password !== 'string' || body.password.length === 0 || body.password.length > 512 || body.password !== expected) {
+    return json({ error: 'Wrong password' }, 401);
+  }
+
+  try {
+    const session = await createAdminSession();
+    return json({ success: true }, 200, { 'set-cookie': session.cookie });
+  } catch (err) {
+    console.error('[admin-session] Could not create session:', err);
+    return json({ error: 'Could not start admin session' }, 500);
+  }
+}
