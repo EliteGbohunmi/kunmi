@@ -101,6 +101,7 @@ export default async function handler(req) {
   }
 
   try {
+    try { const cfg = await sql`SELECT config_value FROM swk_admin_config WHERE config_key = 'settings' LIMIT 1`; if (cfg.length && (cfg[0].config_value.waitlistEnabled === false || cfg[0].config_value.applicationMode !== 'waitlist')) return json({ error: 'The waitlist is not accepting registrations right now.' }, 403); } catch (e) {}
     await sql`
       CREATE TABLE IF NOT EXISTS waitlist (
         id BIGSERIAL PRIMARY KEY,
