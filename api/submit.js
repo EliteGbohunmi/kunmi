@@ -1,15 +1,8 @@
 import { neon } from '@neondatabase/serverless';
-import { Redis } from '@upstash/redis';
+import { rateLimitRequest } from './_rate-limit.js';
 import nodemailer from 'nodemailer';
 
 const sql = neon(process.env.DATABASE_URL);
-
-const redis = (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN)
-  ? new Redis({
-      url: process.env.UPSTASH_REDIS_REST_URL,
-      token: process.env.UPSTASH_REDIS_REST_TOKEN,
-    })
-  : null;
 
 function getRecipientIds() {
   const multi = process.env.TELEGRAM_CHAT_IDS;
@@ -154,27 +147,13 @@ function truncate(s, n) {
   return clean.length > n ? clean.slice(0, n - 1) + '…' : clean;
 }
 
-async function checkRateLimit(ip) {
-  if (!redis) return { limited: false };
-  const key = `ratelimit:submit:${ip}`;
-  try {
-    const count = await redis.incr(key);
-    if (count === 1) await redis.expire(key, 60);
-    return { limited: count > 5 };
-  } catch {
-    return { limited: false };
-  }
-}
-
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
     return;
   }
 
-  const ip = req.headers['x-forwarded-for'] || 'unknown';
-  const { limited } = await checkRateLimit(ip);
-  if (limited) {
+  if (await rateLimitRequest(req, 'application-submit', 5, 60)) {
     res.status(429).json({ error: 'Too many submissions. Please try again in a minute.' });
     return;
   }
@@ -184,6 +163,11 @@ export default async function handler(req, res) {
     body = typeof req.body === 'object' && req.body !== null ? req.body : await readJson(req);
   } catch {
     res.status(400).json({ error: 'Invalid request body' });
+    return;
+  }
+
+  if (JSON.stringify(body).length > 30000) {
+    res.status(413).json({ error: 'Request is too large.' });
     return;
   }
 
