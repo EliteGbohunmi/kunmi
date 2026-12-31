@@ -1,5 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import { verifyAdminSession } from './_admin-auth.js';
+import { rateLimitRequest } from './_rate-limit.js';
 
 const sql = neon(process.env.DATABASE_URL);
 const FOUNDER = (process.env.FOUNDER_EMAIL || 'oluwabukunmidurosomo@gmail.com').toLowerCase();
@@ -12,6 +13,7 @@ function csvCell(v) {
 
 export default async function handler(req, res) {
   if (!await verifyAdminSession(req)) return res.status(401).json({ error: 'Unauthorized' });
+  if (await rateLimitRequest(req, 'admin-members', 60, 60)) return res.status(429).json({ error: 'Too many requests. Please slow down.' });
 
   try {
     if (req.query.photo) {
