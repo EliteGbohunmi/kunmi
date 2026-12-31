@@ -1,5 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import { verifyAdminSession } from './_admin-auth.js';
+import { rateLimitRequest } from './_rate-limit.js';
 
 export const config = { runtime: 'edge' };
 
@@ -7,6 +8,7 @@ const sql = neon(process.env.DATABASE_URL);
 
 export default async function handler(req) {
   if (!await verifyAdminSession(req)) return new Response('Unauthorized', { status: 401, headers: { 'cache-control': 'no-store' } });
+  if (await rateLimitRequest(req, 'admin-export', 10, 60)) return new Response('Too many requests', { status: 429, headers: { 'cache-control': 'no-store' } });
 
   try {
     const rows = await sql`
