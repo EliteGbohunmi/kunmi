@@ -2351,7 +2351,6 @@ window.SWK_COUNTRY_CODE = (function(){
   var phoneInput = document.getElementById('f-wa');
 
   var isSubmitting = false;
-  var lastCheckedEmail = '';
   var currentDialCode = '';
   var touched = {};
 
@@ -2889,7 +2888,6 @@ window.SWK_COUNTRY_CODE = (function(){
       phoneInput.disabled = true;
       currentDialCode = '';
       form.querySelectorAll('.field-msg').forEach(function(m){ m.textContent = ''; m.classList.remove('is-error'); });
-      if (dupWarning) dupWarning.classList.remove('show');
       showStep(0);
       confirmedSec.classList.remove('show');
       registerSec.style.display = '';
