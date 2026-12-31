@@ -52,6 +52,7 @@ async function pushToSheet(row) {
 }
 
 export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   const b = (typeof req.body === 'object' && req.body) ? req.body : {};
   if (s(b.website)) return res.status(200).json({ success: true });
@@ -65,8 +66,14 @@ export default async function handler(req, res) {
   const sessionToken = memberSessionToken(req);
   if (!sessionToken) return res.status(401).json({ error: 'Verify your email before submitting your profile.' });
   const sessionHash = createHash('sha256').update(sessionToken).digest('hex');
-  const verified = await sql`SELECT email FROM member_profile_sessions
-    WHERE token_hash = ${sessionHash} AND expires_at > NOW() LIMIT 1`;
+  let verified;
+  try {
+    verified = await sql`SELECT email FROM member_profile_sessions
+      WHERE token_hash = ${sessionHash} AND expires_at > NOW() LIMIT 1`;
+  } catch (err) {
+    console.error('[profile] session lookup failed:', err);
+    return res.status(500).json({ error: 'Could not verify your session. Please try again.' });
+  }
   if (!verified.length || String(verified[0].email).toLowerCase() !== email) {
     return res.status(401).json({ error: 'Your email verification has expired. Please verify your email again.' });
   }
