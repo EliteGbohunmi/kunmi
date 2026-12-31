@@ -1,4 +1,5 @@
 import { neon } from '@neondatabase/serverless';
+import { createHash } from 'node:crypto';
 
 const sql = neon(process.env.DATABASE_URL);
 const FOUNDER = (process.env.FOUNDER_EMAIL || 'oluwabukunmidurosomo@gmail.com').toLowerCase();
@@ -8,6 +9,14 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 
 const s = (v, n = 1500) => (v == null || String(v).trim() === '') ? null : String(v).trim().slice(0, n);
 const list = (v) => Array.isArray(v) ? (v.map(x => String(x).slice(0, 160)).slice(0, 16).join(', ') || null) : null;
+function memberSessionToken(req) {
+  const raw = req.headers.cookie || '';
+  for (const part of raw.split(';')) {
+    const i = part.indexOf('=');
+    if (i > -1 && part.slice(0, i).trim() === 'swk_member_session') return decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return '';
+}
 const wat = (d) => new Date(d).toLocaleString('en-GB', {
   timeZone: 'Africa/Lagos', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
   hour: 'numeric', minute: '2-digit', hour12: true,
@@ -53,6 +62,14 @@ export default async function handler(req, res) {
   const month = parseInt(b.birth_month, 10);
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Please enter a valid email.' });
+  const sessionToken = memberSessionToken(req);
+  if (!sessionToken) return res.status(401).json({ error: 'Verify your email before submitting your profile.' });
+  const sessionHash = createHash('sha256').update(sessionToken).digest('hex');
+  const verified = await sql`SELECT email FROM member_profile_sessions
+    WHERE token_hash = ${sessionHash} AND expires_at > NOW() LIMIT 1`;
+  if (!verified.length || String(verified[0].email).toLowerCase() !== email) {
+    return res.status(401).json({ error: 'Your email verification has expired. Please verify your email again.' });
+  }
   if (!photo) return res.status(400).json({ error: 'Please add your photo.' });
   if (!(month >= 1 && month <= 12) || !(day >= 1 && day <= DAYS[month - 1])) {
     return res.status(400).json({ error: 'That birthday is not a real date.' });
