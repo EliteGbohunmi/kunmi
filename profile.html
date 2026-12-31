@@ -78,6 +78,29 @@ body.ready .sn-in{opacity:1;transform:none}
 .intro h1{font:800 clamp(2.4rem,9.5vw,3.6rem) var(--disp);letter-spacing:-.045em;line-height:1}
 .kick{font-weight:600;color:var(--pu);margin-bottom:10px}
 .intro p{margin-top:14px;color:var(--mut);font-size:1.05rem;max-width:46ch}
+.tk{position:relative;overflow:hidden;margin-top:24px;background:var(--pu);color:#fff;border-radius:16px}
+.tk-top{position:relative;display:flex;gap:22px;align-items:center;padding:26px 26px 22px}
+.av{flex:0 0 auto;width:92px;height:92px;border-radius:50%;background:var(--pul) center/cover no-repeat;border:3px solid #fff;display:grid;place-items:center;font:800 2.4rem var(--disp);box-shadow:0 0 0 5px rgba(245,0,224,.45)}
+.tk-top small{color:rgba(255,255,255,.72);font-weight:500}
+.tk-top .av{width:86px;height:112px;border-radius:43px 43px 6px 6px;border:3px solid #fff;box-shadow:7px 7px 0 var(--pk);font-size:2.2rem}
+.tk.fd .tk-top .av{border-color:#fff;box-shadow:7px 7px 0 #FFD23F}
+.tk-date{display:flex;align-items:baseline;gap:10px;font-family:var(--disp)}
+.tk-date b{font-size:clamp(3.8rem,14vw,5.4rem);font-weight:800;letter-spacing:-.06em;line-height:.9;color:transparent;-webkit-text-stroke:0;color:#fff;display:inline-block}
+.tk-date span{font-size:1.3rem;font-weight:600;letter-spacing:-.02em;display:inline-block}
+.tk-stub{position:relative;background:var(--pud);padding:16px 24px 20px}
+.tk-name{font:700 1.6rem var(--disp);letter-spacing:-.03em;line-height:1.1;word-break:break-word;display:inline-block}
+.tk-name:after{content:'';display:inline-block;width:.28em;height:.28em;border-radius:50%;background:var(--pk);margin-left:.15em}
+.tk-stub p{margin-top:2px;font-size:.92rem;color:rgba(255,255,255,.78)}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pills span{background:rgba(255,255,255,.14);border-radius:99px;padding:4px 13px;font-size:.84rem;font-weight:500}
+.pills span:empty{display:none}
+.cr{display:none;position:absolute;left:12px;top:2px;width:64px;transform:rotate(-16deg);z-index:2}
+.tk.fd{background:#0E0620}.tk.fd .tk-stub{background:#07030f}
+.tk.fd .cr{display:block}
+.tk.fd .tk-date b{color:#FFD23F}.tk.fd .tk-name{color:#FFD23F}.tk.fd .tk-name:after{background:#FFD23F}
+.pop{animation:pop .4s var(--e)}
+.tk.saved:after{content:'Saved';position:absolute;top:16px;right:16px;background:var(--pk);color:#fff;border-radius:99px;padding:3px 14px;font-weight:600;font-size:.82rem}
+
 .title{background:#fff;border-radius:14px;border-top:10px solid var(--pu);padding:22px 24px 18px;margin-top:14px;border:1px solid var(--bd);border-top:10px solid var(--pu);scroll-margin-top:92px}
 .fp{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
 .fp p{font-size:.72rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}.fp b{color:var(--pu);font-weight:700}
@@ -121,6 +144,8 @@ input:focus,select:focus,textarea:focus{outline:0;border-bottom:2px solid var(--
 .btn.alt:hover{background:rgba(74,13,143,.07)}
 .done h2{font:800 2rem var(--disp);letter-spacing:-.04em;line-height:1.05}
 .done>p{color:var(--mut);margin-top:10px}
+.bw{margin:18px 0 6px}
+.bdg{display:block;width:min(100%,320px);border-radius:16px;box-shadow:0 24px 50px -24px rgba(28,16,56,.55);animation:bdin .8s var(--e) both}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 
 .blk{margin-top:54px}
@@ -191,6 +216,12 @@ setTimeout(function(){
 <main class="wrap">
  <section class="intro"><p class="kick rise" style="--i:0">Welcome to SWK · Member onboarding</p><h1 id="h1"><span class="wd" style="--n:0">A</span> <span class="wd" style="--n:1">little</span> <span class="wd" style="--n:2">about</span> <span class="wd" style="--n:3">you.</span> <span class="wd" style="--n:4">A</span> <span class="wd" style="--n:5">lot</span> <span class="wd" style="--n:6">about</span> <span class="wd" style="--n:7">where</span> <span class="wd" style="--n:8">you’re</span> <span class="wd" style="--n:9">going.</span></h1>
   <div class="rise" style="--i:7" id="introp"><p><strong>Welcome to Start With Kunmi!</strong></p><p>We’re excited to have you as part of this community. This form will help us understand you better, your interests, aspirations, current projects and how we can make your experience in SWK meaningful.</p><p>We also want to document your journey, so we can look back at the end of the year and see just how much you’ve grown.</p><p>Please answer honestly. There’s no perfect answer, and you don’t need to have everything figured out.</p></div></section>
+ <section class="tk rise" id="tk" style="--i:5" aria-live="polite">
+  <div class="tk-top"><svg class="cr" viewBox="0 0 100 70" aria-hidden="true"><path d="M8 62 2 14l26 22L50 4l22 32 26-22-6 48z" fill="#F500E0"/><rect x="8" y="50" width="84" height="12" fill="#C400B8"/><circle cx="2" cy="14" r="5" fill="#fff"/><circle cx="50" cy="4" r="5" fill="#fff"/><circle cx="98" cy="14" r="5" fill="#fff"/></svg><div class="av" id="pvA">?</div>
+   <div><small id="pvL">Your member card</small><div class="tk-date"><b id="pvD">00</b><span id="pvM">Pick your date</span></div></div></div>
+  <div class="tk-stub"><div class="tk-name" id="pvN">Your name</div><p id="pvS">Fills in as you type.</p>
+   <div class="pills"><span id="pvT"></span></div></div>
+ </section>
  <section class="title rise" id="hd" style="--i:6">
   <div class="fp"><p>Step <b id="sl">1</b> / 6</p><div class="fbar"><i id="fill"></i></div></div>
   <h2>Member Profile &amp; Development Form</h2>
@@ -209,6 +240,7 @@ setTimeout(function(){
 var M=['January','February','March','April','May','June','July','August','September','October','November','December'];
 var DAYS=[31,29,31,30,31,30,31,31,30,31,30,31];
 var ARROW='<span class="ico"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 5.5l6.5 6.5-6.5 6.5"/></svg></span>';
+var LOGO=null;(function(){var g=new Image();g.onload=function(){LOGO=g};g.src='/apple-touch-icon.png'})();
 var YNM=['Yes','No','Maybe'];
 var S=[
 {t:'Basic information',h:'Let’s get to know you.',f:[
@@ -216,7 +248,7 @@ var S=[
  {k:'email',l:'Email address used during your SWK application',type:'email'},
  {k:'photo',l:'Upload a clear personal photograph',type:'photo'},
  {k:'bday',l:'Birthday (day and month only)',type:'bday'},
- {k:'preferred_name',l:'What would you like us to call you?',hint:'For your member profile and community recognition.'},
+ {k:'preferred_name',l:'What would you like us to call you?',hint:'For your member card, badge and community recognition.'},
  {k:'pronoun',l:'What is your preferred pronoun? (Optional)',opt:1}]},
 {t:'Getting to know you',h:'Your background, interests and what you’re currently doing.',f:[
  {k:'city',l:'Which city and country are you currently based in?'},
@@ -261,7 +293,7 @@ function fld(f,n){
   M.forEach(function(m,x){h+='<option value="'+(x+1)+'"'+(D.birth_month==x+1?' selected':'')+'>'+m+'</option>'});
   h+='</select></div>';
  }else if(f.type==='photo'){
-  h+='<div class="ph"><div class="av" id="phAv"></div><div><button type="button" class="btn alt" id="phBtn">Choose photo</button><p class="hint" id="phHint">A clear photo of you for your member profile. We shrink it to a small size.</p></div></div><input type="file" id="phIn" accept="image/*" hidden>';
+  h+='<div class="ph"><div class="av" id="phAv"></div><div><button type="button" class="btn alt" id="phBtn">Choose photo</button><p class="hint" id="phHint">A clear photo of you. It appears on your card and badge. We shrink it to a small size.</p></div></div><input type="file" id="phIn" accept="image/*" hidden>';
  }else if(f.type==='select'){
   h+='<select id="'+f.k+'"><option value="">Choose</option>'+f.o.map(function(o){return '<option'+(v===o?' selected':'')+'>'+o+'</option>'}).join('')+'</select>'+oth(v===f.other);
  }else if(f.type==='multi'){
@@ -273,13 +305,24 @@ function fld(f,n){
  }
  return h+'</div>';
 }
+function setT(id,t){var e=$(id);if(e.textContent!==String(t)){e.textContent=t;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}}
 function syncOther(){
  S[i].f.forEach(function(f){if(!f.other)return;var o=$(f.k+'_o');if(!o)return;var on;
   if(f.type==='multi')on=[].some.call(document.querySelectorAll('#'+f.k+' input'),function(c){return c.checked&&c.value===f.other});
   else on=$(f.k).value===f.other;
   o.classList.toggle('on',on)});
 }
-function pv(){if($('phAv'))av($('phAv'),D.preferred_name||(D.full_name||'').split(' ')[0]);syncOther()}
+function pv(){
+ var g=function(id){var e=$(id);return e?e.value:(D[id]||'')};
+ var day=+g('birth_day'),mon=+g('birth_month');
+ var pn=g('preferred_name')||(g('full_name')||'').split(' ')[0];
+ setT('pvD',day||'00');setT('pvM',mon?M[mon-1]:'Pick your date');setT('pvN',pn||'Your name');
+ $('pvS').textContent=D.code?'Member No. '+D.code:(D.founder?'Founder of Start with Kunmi':'Start with Kunmi member');
+ $('tk').classList.toggle('fd',!!D.founder);$('pvL').textContent=D.founder?'Founder card':'Your member card';
+ $('pvT').textContent=g('city');
+ av($('pvA'),pn);if($('phAv'))av($('phAv'),pn);
+ syncOther();
+}
 function av(e,n){if(D.photo){e.style.backgroundImage='url('+D.photo+')';e.textContent=''}else{e.style.backgroundImage='';e.textContent=(n||'?').charAt(0).toUpperCase()}}
 function shrink(file,cb){
  var img=new Image(),u=URL.createObjectURL(file);
@@ -351,12 +394,60 @@ function confetti(){
   p.forEach(function(q){q.vy+=.26;q.vx*=.99;q.x+=q.vx;q.y+=q.vy;q.r+=q.vr;x.save();x.globalAlpha=Math.max(0,1-a/3800);x.translate(q.x,q.y);x.rotate(q.r);x.fillStyle=q.c;x.fillRect(-q.s/2,-q.s/4,q.s,q.s/2);x.restore()});
   a<3800?requestAnimationFrame(f):c.remove()})(t0);
 }
+/* ---------- badge: polaroid design ---------- */
+var BF='"Bricolage Grotesque","Archivo",system-ui,sans-serif';
+function prep(cb){
+ var fl=(document.fonts&&document.fonts.load)?Promise.all([document.fonts.load('800 60px "Bricolage Grotesque"'),document.fonts.load('italic 400 40px "Bricolage Grotesque"'),document.fonts.load('500 40px Archivo')]):Promise.resolve();
+ Promise.race([fl,new Promise(function(r){setTimeout(r,1500)})]).catch(function(){}).then(function(){var im=new Image();im.onload=function(){cb(im)};im.onerror=function(){cb(null)};im.src=D.photo});
+}
+function cover(x,img,l,t,w,h){var r=w/h,sw=img.width,sh=img.height,sx=0,sy=0;if(sw/sh>r){sw=sh*r;sx=(img.width-sw)/2}else{sh=sw/r;sy=(img.height-sh)/2}x.drawImage(img,sx,sy,sw,sh,l,t,w,h)}
+function rr(x,l,t,w,h,r){x.beginPath();x.moveTo(l+r,t);x.arcTo(l+w,t,l+w,t+h,r);x.arcTo(l+w,t+h,l,t+h,r);x.arcTo(l,t+h,l,t,r);x.arcTo(l,t,l+w,t,r);x.closePath()}
+function fit(x,t,max,start,w){var s=start;do{x.font=(w||800)+' '+s+'px '+BF;if(x.measureText(t).width<=max)break;s-=4}while(s>24)}
+function grain(x,W,H,a){var id=x.getImageData(0,0,W,H),d=id.data;for(var k=0;k<d.length;k+=4){var n=(Math.random()-.5)*a;d[k]+=n;d[k+1]+=n;d[k+2]+=n}x.putImageData(id,0,0)}
+function wmk(x,px,y,size,col){x.textAlign='left';x.fillStyle=col;x.font='800 '+size+'px '+BF;var a=x.measureText('Start ').width;x.font='italic 400 '+size+'px '+BF;var b=x.measureText('with ').width;
+ x.font='800 '+size+'px '+BF;x.fillText('Start',px,y);x.font='italic 400 '+size+'px '+BF;x.fillText('with',px+a,y);x.font='800 '+size+'px '+BF;x.fillText('Kunmi',px+a+b,y)}
+function logoMark(x,px,py,s){if(!LOGO)return false;x.save();rr(x,px,py,s,s,s*.22);x.fillStyle='#fff';x.fill();x.clip();var p=s*.12;x.drawImage(LOGO,px+p,py+p,s-2*p,s-2*p);x.restore();return true}
+function bits(x,seed,cols){var s=seed;function r(){s=(s*9301+49297)%233280;return s/233280}
+ for(var k=0;k<52;k++){var px=r()*1080,py=r()*1350,t=k%3,rot=r()*6;if(px<980&&py>130&&py<560)continue;x.save();x.translate(px,py);x.rotate(rot);x.fillStyle=cols[k%cols.length];
+  if(t===0)x.fillRect(-10,-4,20,8);else if(t===1){x.beginPath();x.arc(0,0,7,0,7);x.fill()}else{x.beginPath();x.moveTo(0,-9);x.lineTo(9,7);x.lineTo(-9,7);x.closePath();x.fill()}x.restore()}}
+function polaroid(x,img,cx,cy,w,h,rot,shadow,c1,c2,ink){
+ x.save();x.translate(cx,cy);x.rotate(rot);
+ x.fillStyle=shadow;rr(x,-w/2+16,-h/2+16,w,h,6);x.fill();x.fillStyle='#fff';rr(x,-w/2,-h/2,w,h,6);x.fill();
+ var p=26,pw=w-2*p;x.save();rr(x,-w/2+p,-h/2+p,pw,pw,2);x.clip();
+ if(img)cover(x,img,-w/2+p,-h/2+p,pw,pw);else{x.fillStyle='#d8cfc6';x.fillRect(-w/2+p,-h/2+p,pw,pw)}
+ x.restore();x.textAlign='left';x.fillStyle=ink;fit(x,c1,pw,64);x.fillText(c1,-w/2+p,-h/2+p+pw+82);
+ x.fillStyle='#6B6280';x.font='500 32px "Archivo",system-ui,sans-serif';x.fillText(c2,-w/2+p,-h/2+p+pw+128);x.restore();
+}
+function crown(x,cx,cy,rot,sc){x.save();x.translate(cx,cy);x.rotate(rot);x.scale(sc,sc);
+ x.beginPath();x.moveTo(-120,0);x.lineTo(-132,-112);x.lineTo(-62,-56);x.lineTo(0,-132);x.lineTo(62,-56);x.lineTo(132,-112);x.lineTo(120,0);x.closePath();x.fillStyle='#F500E0';x.fill();
+ x.fillStyle='#C400B8';rr(x,-120,-30,240,30,6);x.fill();[[-132,-112],[0,-132],[132,-112]].forEach(function(p){x.beginPath();x.arc(p[0],p[1],15,0,7);x.fillStyle='#fff';x.fill()});x.restore()}
+function sticker(x,t,px,py,rot,bg,fg){x.save();x.translate(px,py);x.rotate(rot);x.font='800 44px '+BF;var w=x.measureText(t).width+64;rr(x,-w/2,-44,w,88,14);x.fillStyle=bg;x.fill();x.fillStyle=fg;x.textAlign='center';x.fillText(t,0,15);x.restore()}
+function drawBadge(x,img){
+ var W=1080,H=1350,F=!!D.founder,num=D.code||(F?'27-001':''),since=D.becameAt?new Date(D.becameAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'',
+ nm=F?'KUNMITHEGREAT':String(D.preferred_name||D.full_name||'').trim(),
+ ink=F?'#fff':'#1C1038';
+ x.fillStyle=F?'#140A2A':'#FFD23F';x.fillRect(0,0,W,H);
+ bits(x,(parseInt(String(num).replace(/\D/g,''),10)||7)*7+3,F?['#FFD23F','#F500E0','#fff']:['#4A0D8F','#F500E0','#fff','#1C1038']);
+ if(LOGO){x.save();x.globalAlpha=F?.08:.1;x.drawImage(LOGO,640,830,560,560);x.restore()}
+ var lx=70;if(logoMark(x,70,52,60))lx=148;wmk(x,lx,98,44,ink);
+ x.textAlign='left';x.font='800 206px '+BF;x.fillStyle=ink;x.fillText(F?'The':'I’m a',66,336);
+ x.fillStyle=F?'#FFD23F':'#F500E0';x.fillText(F?'founder':'member',66,536);
+ if(F){polaroid(x,img,590,898,560,700,-.06,'#F500E0',nm,'The Pursuit of Mastery','#140A2A');crown(x,408,604,-.5,.62)}
+ else polaroid(x,img,590,898,560,700,-.06,'#1C1038',nm,'Start with Kunmi member','#1C1038');
+ sticker(x,num?'NO. '+num:(F?'FOUNDER':'MEMBER'),840,614,.12,F?'#FFD23F':'#F500E0',F?'#140A2A':'#fff');
+ x.textAlign='left';x.fillStyle=F?'rgba(255,255,255,.7)':'rgba(28,16,56,.75)';x.font='500 32px "Archivo",system-ui,sans-serif';x.fillText(F?'Founder of Start with Kunmi'+(since?' · since '+since:''):'Member since '+(since||'2026')+' · Start with Kunmi',70,1330);
+ grain(x,W,H,18);
+}
+function badge(cb){prep(function(img){var c=document.createElement('canvas');c.width=1080;c.height=1350;drawBadge(c.getContext('2d'),img);cb(c.toDataURL('image/png'))})}
 function done(){
- $('hd').style.display='none';$('pg').style.display='none';
+ $('hd').style.display='none';$('pg').style.display='none';$('tk').classList.add('saved');pv();
  $('introp').innerHTML='<p>Your profile has been saved successfully.</p>';
  var when=D.becameAt?new Date(D.becameAt).toLocaleString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Africa/Lagos'}).replace(/,/g,'')+' (WAT)':'';
- $('qs').innerHTML='<div class="q done swap"><h2>Thank you for taking the time to complete this form!</h2>'+(D.code?'<div class="mem"><p>Your member number</p><b>'+esc(D.code)+'</b>'+(when?'<p>You officially became a member of Start With Kunmi on <strong>'+esc(when)+'</strong>.</p>':'')+'</div>':'')+'<p>We’re glad you’re here.</p><p>Remember, you don’t have to have everything figured out. You just need to be willing to start.</p><p class="tag">Learn. Build. Create. Become.</p><p>Welcome to Start With Kunmi.</p><div class="acts"><a class="btn alt" href="'+SITE+'">Back to the site</a></div></div>';
- $('qs').scrollIntoView({behavior:'smooth',block:'start'});confetti();
+ $('qs').innerHTML='<div class="q done swap"><h2>Thank you for taking the time to complete this form!</h2>'+(D.code?'<div class="mem"><p>Your member number</p><b>'+esc(D.code)+'</b>'+(when?'<p>You officially became a member of Start With Kunmi on <strong>'+esc(when)+'</strong>.</p>':'')+'</div>':'')+'<p>We’re glad you’re here.</p><p>Remember, you don’t have to have everything figured out. You just need to be willing to start.</p><p class="tag">Learn. Build. Create. Become.</p><p>Welcome to Start With Kunmi.</p><div class="bw" id="bw"><p class="hint">Making your badge…</p></div><div class="acts"><a class="btn alt" href="'+SITE+'">Back to the site</a></div></div>';
+ $('tk').scrollIntoView({behavior:'smooth',block:'start'});confetti();
+ badge(function(url){
+  $('bw').innerHTML='<img class="bdg" alt="Your Start With Kunmi badge" src="'+url+'">';
+ });
 }
 function next(){
  read();if(!check())return;
