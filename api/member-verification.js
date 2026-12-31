@@ -1,6 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import nodemailer from 'nodemailer';
-import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 
 const sql = neon(process.env.DATABASE_URL);
 const FOUNDER = (process.env.FOUNDER_EMAIL || 'oluwabukunmidurosomo@gmail.com').toLowerCase();
@@ -13,6 +13,9 @@ function json(res, status, data) {
 }
 function hash(value) {
   return createHash('sha256').update(value).digest('hex');
+}
+function hashCode(value) {
+  return createHmac('sha256', process.env.GMAIL_APP_PASSWORD || 'missing-email-secret').update(value).digest('hex');
 }
 function cookie(req) {
   const raw = req.headers.cookie || '';
@@ -81,7 +84,7 @@ export default async function handler(req, res) {
       }
       const code = String(randomInt(100000, 1000000));
       await sql`INSERT INTO member_email_verifications (email, code_hash, expires_at, attempts, sent_at)
-        VALUES (${email}, ${hash(code)}, NOW() + INTERVAL '10 minutes', 0, NOW())
+        VALUES (${email}, ${hashCode(code)}, NOW() + INTERVAL '10 minutes', 0, NOW())
         ON CONFLICT (email) DO UPDATE SET code_hash = EXCLUDED.code_hash,
         expires_at = EXCLUDED.expires_at, attempts = 0, sent_at = NOW()`;
       await sendCode(email, code);
@@ -96,7 +99,7 @@ export default async function handler(req, res) {
         return json(res, 400, { error: 'That code has expired or is no longer valid. Request a new one.' });
       }
       await sql`UPDATE member_email_verifications SET attempts = attempts + 1 WHERE email = ${email}`;
-      const actual = Buffer.from(hash(code), 'hex');
+      const actual = Buffer.from(hashCode(code), 'hex');
       const expected = Buffer.from(rows[0].code_hash, 'hex');
       if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
         return json(res, 400, { error: 'That code is incorrect. Check it and try again.' });
