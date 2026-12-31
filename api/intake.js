@@ -1,0 +1,34 @@
+import { getIntake, isOpen, saveIntake } from './_intake.js';
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+
+  // Public: the website asks whether applications are open.
+  if (req.method === 'GET') {
+    const s = await getIntake();
+    return res.status(200).json({ mode: s.mode, closeAt: s.closeAt || null, open: isOpen(s) });
+  }
+
+  // Admin only: change it from the dashboard.
+  if (req.method === 'POST') {
+    const expected = process.env.ADMIN_PASSWORD;
+    if (!expected || req.headers['x-admin-password'] !== expected) return res.status(401).json({ error: 'Wrong password' });
+    const b = (typeof req.body === 'object' && req.body) ? req.body : {};
+    if (!['open', 'closed', 'auto'].includes(b.mode)) return res.status(400).json({ error: 'Choose open, closed or open until a date.' });
+    let closeAt = null;
+    if (b.mode === 'auto') {
+      const t = Date.parse(b.closeAt);
+      if (!t) return res.status(400).json({ error: 'Pick a close date and time.' });
+      closeAt = new Date(t).toISOString();
+    }
+    try {
+      await saveIntake({ mode: b.mode, closeAt });
+      return res.status(200).json({ ok: true, mode: b.mode, closeAt, open: isOpen({ mode: b.mode, closeAt }) });
+    } catch (err) {
+      console.error('[intake] save error:', err);
+      return res.status(500).json({ error: 'Could not save. Try again.' });
+    }
+  }
+
+  return res.status(405).json({ error: 'Method not allowed' });
+}
