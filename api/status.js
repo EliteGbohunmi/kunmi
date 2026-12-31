@@ -17,6 +17,7 @@ export default async function handler(req) {
 
   let body;
   try { body = await req.json(); } catch { return json({ error: 'Invalid body' }, 400); }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'Invalid body' }, 400);
 
   const id = parseInt(body.id, 10);
   const status = body.status === null || body.status === '' ? null : String(body.status);
