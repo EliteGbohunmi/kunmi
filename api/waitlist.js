@@ -1,16 +1,9 @@
 import { neon } from '@neondatabase/serverless';
-import { Redis } from '@upstash/redis';
+import { verifyAdminSession } from './_admin-auth.js';
 
 export const config = { runtime: 'edge' };
 
 const sql = neon(process.env.DATABASE_URL);
-const redis = (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN)
-  ? new Redis({
-      url: process.env.UPSTASH_REDIS_REST_URL,
-      token: process.env.UPSTASH_REDIS_REST_TOKEN,
-    })
-  : null;
-
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -26,28 +19,9 @@ async function readBody(req) {
   }
 }
 
-async function rateLimited(key, max, seconds) {
-  if (!redis) return false;
-  try {
-    const count = await redis.incr(key);
-    if (count === 1) await redis.expire(key, seconds);
-    return count > max;
-  } catch {
-    return false;
-  }
-}
-
 export default async function handler(req) {
   if (req.method === 'GET') {
-    const ip = req.headers.get('x-forwarded-for') || 'unknown';
-    if (await rateLimited('ratelimit:waitlist-admin:' + ip, 20, 300)) {
-      return json({ error: 'Too many attempts. Try again later.' }, 429);
-    }
-
-    const password = req.headers.get('x-admin-password');
-    const expected = process.env.ADMIN_PASSWORD;
-    if (!expected) return json({ error: 'Server not configured' }, 500);
-    if (!password || password !== expected) return json({ error: 'Wrong password' }, 401);
+    if (!await verifyAdminSession(req)) return json({ error: 'Unauthorized' }, 401);
 
     try {
       await sql`
@@ -74,11 +48,6 @@ export default async function handler(req) {
   }
 
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
-
-  const ip = req.headers.get('x-forwarded-for') || 'unknown';
-  if (await rateLimited('ratelimit:waitlist-submit:' + ip, 5, 60)) {
-    return json({ error: 'Too many submissions. Please try again in a minute.' }, 429);
-  }
 
   const body = await readBody(req);
   if (!body || typeof body !== 'object') return json({ error: 'Invalid request body' }, 400);
