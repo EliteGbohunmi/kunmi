@@ -81,7 +81,7 @@ main{max-width:980px;margin:0 auto;padding:32px 5vw 70px}
 </div>
 <div class="toast" id="toast"></div>
 <script>
-var KEY='swk_members_pw',PW=null,ALL=[],tab='all',$=function(id){return document.getElementById(id)};
+var PW=null,ALL=[],tab='all',$=function(id){return document.getElementById(id)};
 var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function until(d,m){var n=new Date(),a=new Date(n.getFullYear(),n.getMonth(),n.getDate()),t=new Date(n.getFullYear(),m-1,d);if(t<a)t.setFullYear(t.getFullYear()+1);return Math.round((t-a)/864e5)}
@@ -184,7 +184,7 @@ function bdayCard(m,cb){
  Promise.race([ready,new Promise(function(r){setTimeout(r,4000)})]).then(function(){
   var im=new Image(),go=function(img){var c=document.createElement('canvas');c.width=1080;c.height=1280;drawBday(c.getContext('2d'),m,img);cb(c.toDataURL('image/png'))};
   im.onload=function(){go(im)};im.onerror=function(){go(null)};
-  if(m.has_photo)im.src='/api/members?photo='+m.id+'&code='+encodeURIComponent(PW);else go(null);
+  if(m.has_photo)im.src='/api/members?photo='+m.id+';else go(null);
  });
 }
 
@@ -192,17 +192,17 @@ function dlCard(id){var m=ALL.filter(function(x){return x.id==id})[0];if(!m)retu
  bdayCard(m,function(u){var l=document.createElement('a');l.href=u;l.download='birthday-'+(m.preferred_name||'member').replace(/\W+/g,'-').toLowerCase()+'.png';document.body.appendChild(l);l.click();l.remove()})}
 
 function load(pw,fromGate){
- fetch('/api/members',{headers:{'x-admin-password':pw}}).then(function(r){return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}return{r:r,j:j}})}).then(function(x){
-  if(x.r.status===401)throw new Error('Wrong password.');
+ var start=fromGate?fetch('/api/admin-session',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})}).then(function(r){if(!r.ok)throw new Error(r.status===401?'Wrong password.':'Could not start session.')}):Promise.resolve();
+ start.then(function(){return fetch('/api/members',{credentials:'same-origin'})}).then(function(r){return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}return{r:r,j:j}})}).then(function(x){
+  if(x.r.status===401)throw new Error('Session expired. Please log in again.');
   if(!x.j||!x.j.members)throw new Error('Could not load members (code '+x.r.status+').');
-  PW=pw;try{sessionStorage.setItem(KEY,pw)}catch(e){}
   ALL=x.j.members.map(function(m){m.u=until(m.birth_day,m.birth_month);return m});
-  $('gate').hidden=true;$('app').hidden=false;$('csv').href='/api/members?format=csv&code='+encodeURIComponent(pw);render();
- }).catch(function(e){if(fromGate)$('ge').textContent=e.message;else try{sessionStorage.removeItem(KEY)}catch(x){}});
+  $('gate').hidden=true;$('app').hidden=false;$('csv').href='/api/members?format=csv';render();
+ }).catch(function(e){if(fromGate)$('ge').textContent=e.message;else {$('gate').hidden=false;$('app').hidden=true;}});
 }
 function match(m,q){if(!q)return true;return [m.member_code,m.full_name,m.preferred_name,m.email,m.city,m.focus,m.main_skill,m.org,m.country].filter(Boolean).join(' ').toLowerCase().indexOf(q)>-1}
 function row(m){
- var av=m.has_photo?'<div class="av"><img loading="lazy" alt="" src="/api/members?photo='+m.id+'&code='+encodeURIComponent(PW)+'"></div>':'<div class="av">'+esc((m.preferred_name||'?').charAt(0).toUpperCase())+'</div>';
+ var av=m.has_photo?'<div class="av"><img loading="lazy" alt="" src="/api/members?photo='+m.id+'+'"></div>':'<div class="av">'+esc((m.preferred_name||'?').charAt(0).toUpperCase())+'</div>';
  var f=function(k,v,w){return v?'<div'+(w?' class="w"':'')+'><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>':''};
  var wa=m.whatsapp?'<div><dt>WhatsApp</dt><dd><a href="https://wa.me/'+esc(String(m.whatsapp).replace(/\D/g,''))+'" target="_blank" rel="noopener">'+esc(m.whatsapp)+'</a></dd></div>':'';
  var dt=f('Member No.',m.member_code)+f('Became a member',m.became_member_at||m.created_at?new Date(m.became_member_at||m.created_at).toLocaleString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Africa/Lagos'}).replace(/,/g,'')+' (WAT)':'')+f('Full name',m.full_name)+f('Pronoun',m.pronoun)+'<div><dt>Email</dt><dd><a href="mailto:'+esc(m.email)+'">'+esc(m.email)+'</a></dd></div>'+wa+f('Country (application)',m.country)+f('Based in',m.city)+f('School or organisation',m.org)+
@@ -232,9 +232,9 @@ $('list').onclick=function(e){var d=e.target.closest('[data-dl]');if(d){dlCard(d
 $('today').onclick=function(e){var d=e.target.closest('[data-dl]');if(d){dlCard(d.dataset.dl);return}var b=e.target.closest('button');if(!b)return;var m=ALL.filter(function(x){return x.id==b.dataset.id})[0];
  var msg='Happy birthday '+m.preferred_name+'! 🎉 Everyone at Start With Kunmi is celebrating you today.';
  (navigator.clipboard?navigator.clipboard.writeText(msg):Promise.reject()).then(function(){toast('Message copied')}).catch(function(){var t=document.createElement('textarea');t.value=msg;document.body.appendChild(t);t.select();try{document.execCommand('copy');toast('Message copied')}catch(x){toast('Copy failed')}t.remove()})};
-$('out').onclick=function(){try{sessionStorage.removeItem(KEY)}catch(e){}PW=null;$('app').hidden=true;$('gate').hidden=false;$('gp').value=''};
-var s=null;try{s=sessionStorage.getItem(KEY)}catch(e){}
-if(s)load(s,false);
+$('out').onclick=function(){fetch('/api/admin-session',{method:'DELETE',credentials:'same-origin'});PW=null;$('app').hidden=true;$('gate').hidden=false;$('gp').value='';$('ge').textContent=''};
+try{sessionStorage.removeItem('swk_members_pw')}catch(e){}
+load(null,false);
 </script>
 </body>
 </html>
