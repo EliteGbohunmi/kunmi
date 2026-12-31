@@ -25,6 +25,7 @@ export default async function handler(req) {
 
   let body;
   try { body = await req.json(); } catch { return json({ error: 'Invalid request' }, 400); }
+  if (!body || typeof body !== 'object' || Array.isArray(body) || JSON.stringify(body).length > 2000) return json({ error: 'Invalid request' }, 400);
   if (typeof body.password !== 'string' || body.password.length === 0 || body.password.length > 512 || body.password !== expected) {
     return json({ error: 'Wrong password' }, 401);
   }
