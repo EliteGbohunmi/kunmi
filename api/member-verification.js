@@ -97,11 +97,11 @@ export default async function handler(req, res) {
       if (await rateLimitRequest(req, 'member-code-verify', 10, 900) || await rateLimitKey('member-code-verify-email:' + email, 10, 900)) return json(res, 429, { error: 'Too many verification attempts. Try again later.' });
       const code = String(body.code || '').trim();
       if (!/^\d{6}$/.test(code)) return json(res, 400, { error: 'Enter the six-digit code.' });
-      const rows = await sql`SELECT code_hash, expires_at, attempts FROM member_email_verifications WHERE email = ${email} LIMIT 1`;
-      if (!rows.length || new Date(rows[0].expires_at).getTime() <= Date.now() || rows[0].attempts >= 5) {
-        return json(res, 400, { error: 'That code has expired or is no longer valid. Request a new one.' });
-      }
-      await sql`UPDATE member_email_verifications SET attempts = attempts + 1 WHERE email = ${email}`;
+      const rows = await sql`UPDATE member_email_verifications
+        SET attempts = attempts + 1
+        WHERE email = ${email} AND expires_at > NOW() AND attempts < 5
+        RETURNING code_hash`;
+      if (!rows.length) return json(res, 400, { error: 'That code has expired or is no longer valid. Request a new one.' });
       const actual = Buffer.from(hashCode(code), 'hex');
       const expected = Buffer.from(rows[0].code_hash, 'hex');
       if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
