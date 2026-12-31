@@ -3,6 +3,14 @@ import { rateLimitRequest } from './_rate-limit.js';
 
 export const config = { runtime: 'edge' };
 
+function safeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const length = Math.max(a.length, b.length);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < length; i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return diff === 0;
+}
+
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
     status,
@@ -26,7 +34,7 @@ export default async function handler(req) {
   let body;
   try { body = await req.json(); } catch { return json({ error: 'Invalid request' }, 400); }
   if (!body || typeof body !== 'object' || Array.isArray(body) || JSON.stringify(body).length > 2000) return json({ error: 'Invalid request' }, 400);
-  if (typeof body.password !== 'string' || body.password.length === 0 || body.password.length > 512 || body.password !== expected) {
+  if (typeof body.password !== 'string' || body.password.length === 0 || body.password.length > 512 || !safeEqual(body.password, expected)) {
     return json({ error: 'Wrong password' }, 401);
   }
 
