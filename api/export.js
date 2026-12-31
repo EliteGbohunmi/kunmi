@@ -1,17 +1,12 @@
 import { neon } from '@neondatabase/serverless';
+import { verifyAdminSession } from './_admin-auth.js';
 
 export const config = { runtime: 'edge' };
 
 const sql = neon(process.env.DATABASE_URL);
 
 export default async function handler(req) {
-  const url = new URL(req.url);
-  const code = url.searchParams.get('code');
-  const expected = process.env.ADMIN_PASSWORD;
-
-  if (!code || code !== expected) {
-    return new Response('Unauthorized', { status: 401 });
-  }
+  if (!await verifyAdminSession(req)) return new Response('Unauthorized', { status: 401, headers: { 'cache-control': 'no-store' } });
 
   try {
     const rows = await sql`
