@@ -1,9 +1,8 @@
 import { neon } from '@neondatabase/serverless';
+import { verifyAdminSession } from './_admin-auth.js';
 
 const sql = neon(process.env.DATABASE_URL);
 const FOUNDER = (process.env.FOUNDER_EMAIL || 'oluwabukunmidurosomo@gmail.com').toLowerCase();
-// Uses the same admin password as your applications admin page.
-const PW = process.env.ADMIN_PASSWORD || process.env.ADMIN_CODE || process.env.ADMIN_KEY;
 
 function csvCell(v) {
   let s = String(v == null ? '' : v);
@@ -12,8 +11,7 @@ function csvCell(v) {
 }
 
 export default async function handler(req, res) {
-  const given = req.headers['x-admin-password'] || req.query.code;
-  if (!PW || given !== PW) return res.status(401).json({ error: 'Unauthorized' });
+  if (!await verifyAdminSession(req)) return res.status(401).json({ error: 'Unauthorized' });
 
   try {
     if (req.query.photo) {
