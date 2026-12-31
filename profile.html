@@ -342,11 +342,19 @@ function shrink(file,cb){
 function show(){
  var s=S[i];
  $('qs').innerHTML='<div class="swap" style="--dx:'+(26*dir)+'px">'+s.f.map(fld).join('')+
- (i===0?'<div class="verify-box" id="verifyBox"><b>Email verification</b><p id="verifyHelp">'+(D.emailVerified?'Your email has been verified.':(D.verificationSent?'Enter the six-digit code sent to your email, then tap Verify email.':'We will send a six-digit code to the email address above when you tap Next.'))+'</p><input id="verifyCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" '+(D.verificationSent&&!D.emailVerified?'':'hidden')+'></div>':'')+
+ (i===0?'<div class="verify-box" id="verifyBox"><b>Email verification</b><p id="verifyHelp">'+(D.emailVerified?'Your email has been verified.':(D.verificationSent?'Enter the six-digit code sent to your email, then tap Verify email.':'We will send a six-digit code to the email address above when you tap Next.'))+'</p><input id="verifyCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" '+(D.verificationSent&&!D.emailVerified?'':'hidden')+'><button type="button" id="resendCode" '+(D.verificationSent&&!D.emailVerified?'':'hidden')+'>Resend code</button></div>':'')+
  (i===S.length-1?'<input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">':'')+'</div>';
  $('nav').innerHTML=(i>0?'<button class="btn back" id="back" type="button">Back</button>':'')+
  '<button class="btn go" id="next" type="button"><span>'+(i===S.length-1?'Submit':'Next')+'</span>'+ARROW+'</button>';
  $('next').onclick=next;$('err').textContent='';
+ if($('resendCode'))$('resendCode').onclick=function(){
+  var b=this;b.disabled=true;
+  fetch('/api/member-verification',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'send',email:D.email})})
+   .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Could not resend code.');return j})})
+   .then(function(j){$('verifyCode').value='';$('verifyHelp').textContent=j.message||'A new code has been sent if this email belongs to a member.'})
+   .catch(function(e){$('err').textContent=e.message})
+   .finally(function(){b.disabled=false});
+ };
  if($('back'))$('back').onclick=function(){read();dir=-1;i--;show()};
  if($('phBtn')){$('phBtn').onclick=function(){$('phIn').click()};
   $('phIn').onchange=function(){var f=this.files[0];if(!f)return;$('phHint').textContent='Shrinking…';
@@ -419,7 +427,7 @@ function next(){
   .then(function(j){
    c.disabled=false;
    if(!D.verificationSent){
-    D.verificationSent=true;$('verifyCode').hidden=false;$('verifyHelp').textContent=j.message||'Enter the six-digit code sent to your email, then tap Verify email.';$('verifyCode').focus();c.firstChild.textContent='Verify email';
+    D.verificationSent=true;$('verifyCode').hidden=false;$('resendCode').hidden=false;$('verifyHelp').textContent=j.message||'Enter the six-digit code sent to your email, then tap Verify email.';$('verifyCode').focus();c.firstChild.textContent='Verify email';
    }else{
     D.emailVerified=true;D.founder=!!j.founder;if(D.founder)D.preferred_name='KUNMITHEGREAT';c.firstChild.textContent='Next';i++;show();
    }
