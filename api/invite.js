@@ -2,7 +2,6 @@ import { neon } from '@neondatabase/serverless';
 import { randomBytes, createHash } from 'crypto';
 
 const sql = neon(process.env.DATABASE_URL);
-const INVITED_EMAIL = 'obanoriemmanuel@gmail.com';
 
 function sameOrigin(req) {
   const origin = req.headers.origin;
@@ -23,6 +22,11 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: 'Admin password is incorrect.' });
   }
 
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'Enter a valid email address.' });
+  }
+
   try {
     await sql`CREATE TABLE IF NOT EXISTS application_invites (
       token_hash TEXT PRIMARY KEY,
@@ -32,16 +36,16 @@ export default async function handler(req, res) {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`;
     // A new invite invalidates any earlier unused invite for this email.
-    await sql`DELETE FROM application_invites WHERE email = ${INVITED_EMAIL} AND used_at IS NULL`;
+    await sql`DELETE FROM application_invites WHERE email = ${email} AND used_at IS NULL`;
 
     const token = randomBytes(32).toString('hex');
     const tokenHash = createHash('sha256').update(token).digest('hex');
     await sql`INSERT INTO application_invites (token_hash, email, expires_at)
-      VALUES (${tokenHash}, ${INVITED_EMAIL}, NOW() + INTERVAL '48 hours')`;
+      VALUES (${tokenHash}, ${email}, NOW() + INTERVAL '48 hours')`;
 
     return res.status(200).json({
       success: true,
-      email: INVITED_EMAIL,
+      email,
       expiresInHours: 48,
       path: '/?invite=' + token
     });
