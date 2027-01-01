@@ -435,6 +435,7 @@ function next(){
    if(x.j.success!==true||typeof x.j.code!=='string'||!x.j.code.trim())throw new Error('The server did not confirm that your profile was saved. Please try again.');
    D.code=x.j.code;D.becameAt=x.j.became_at||null;done();
   })
+  .catch(function(e){b.disabled=false;b.firstChild.textContent='Submit';$('err').textContent=e.message||'Something went wrong. Try again.'});
 }
 $('qs').addEventListener('input',pv);$('qs').addEventListener('change',pv);
 (function(){var t=$('tg'),m=$('mm');function o(x){m.classList.toggle('on',x);t.classList.toggle('on',x);t.setAttribute('aria-expanded',x);document.body.classList.toggle('mopen',x)}
