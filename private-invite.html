@@ -13,13 +13,13 @@
 <main class="card">
   <div class="eyebrow">Start With Kunmi · Admin</div>
   <h1>Create a private application link</h1>
-  <p>Enter the applicant's email address to create a single-use invitation. It expires after 48 hours. Generating another link for the same email invalidates its earlier unused invitation.</p>
+  <p>Enter the applicant's email address to create a single-use invitation. It expires after 1 hour. Generating another link for the same email invalidates its earlier unused invitation.</p>
   <label for="email">Applicant email address</label>
   <input class="field" id="email" type="email" autocomplete="email" required placeholder="name@example.com">
   <label for="password">Admin password</label>
   <input class="field" id="password" type="password" autocomplete="current-password" placeholder="Enter admin password">
   <button class="btn" id="create">Generate invitation link</button>
-  <div class="result" id="result"><p>Send this link privately. It stops working after one successful application or 48 hours.</p><div class="url" id="url"></div><button class="btn" id="copy" style="margin-top:12px">Copy link</button></div>
+  <div class="result" id="result"><p>Send this link privately. It stops working after one successful application or 1 hour.</p><div class="url" id="url"></div><button class="btn" id="copy" style="margin-top:12px">Copy link</button></div>
   <p class="error" id="error" role="alert"></p>
 </main>
 <script>
@@ -30,7 +30,7 @@
     create.disabled=true;create.textContent='Generating…';error.textContent='';result.style.display='none';
     fetch('/api/invite',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','x-admin-password':password.value},body:JSON.stringify({email:email.value.trim()})})
       .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Could not generate link');return j;});})
-      .then(function(j){url.textContent=window.location.origin+j.path;result.style.display='block';result.querySelector('p').textContent='Invitation for '+j.email+'. Send this link privately. It stops working after one successful application or 48 hours.';})
+      .then(function(j){url.textContent=window.location.origin+j.path;result.style.display='block';result.querySelector('p').textContent='Invitation for '+j.email+'. Send this link privately. It stops working after one successful application or 1 hour.';})
       .catch(function(e){error.textContent=e.message;})
       .finally(function(){create.disabled=false;create.textContent='Generate invitation link';});
   });
