@@ -685,7 +685,6 @@ table.leads td.td-muted{
 (function(){
   'use strict';
 
-  var STORAGE_KEY = 'swk_admin_pw';
   var PAGE_SIZE = 20;
 
   var el = function(id){ return document.getElementById(id); };
@@ -712,7 +711,6 @@ table.leads td.td-muted{
   var activeSection = 'applications', waitlistRows = [];
 
 
-  var password = null;
   var allApps = [];
   var counts = { inbox:0, accepted:0, rejected:0, unseen:0, total:0 };
   var seenIds = new Set();
@@ -726,19 +724,23 @@ table.leads td.td-muted{
   var toastTimer = null;
   var lastUndo = null;
 
-  var saved = null;
-  try { saved = sessionStorage.getItem(STORAGE_KEY); } catch(e){}
-  if (saved) { password = saved; tryLoad(); }
+  try { sessionStorage.removeItem('swk_admin_pw'); } catch(e){}
+  tryLoad();
 
   gateForm.addEventListener('submit', function(e){
     e.preventDefault();
     var val = gateInput.value.trim();
     if (!val) return;
-    password = val;
     gateError.textContent = '';
     gateBtnText.textContent = 'Checking…';
     gateSubmit.disabled = true;
-    tryLoad(true);
+    fetch('/api/admin-session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: val }) })
+      .then(function(res) { if (!res.ok) throw new Error(res.status === 401 ? 'wrong' : 'fail'); return tryLoad(true); })
+      .catch(function(err) {
+        gateBtnText.textContent = 'Enter'; gateSubmit.disabled = false;
+        gateError.textContent = err.message === 'wrong' ? 'Wrong password. Try again.' : 'Could not connect. Try again.';
+        gateInput.value = ''; gateInput.focus();
+      });
   });
 
   function buildUrl(offset){
@@ -746,17 +748,16 @@ table.leads td.td-muted{
   }
 
   function tryLoad(fromGate){
-    fetch(buildUrl(0), { headers: { 'x-admin-password': password } })
+    fetch(buildUrl(0), { credentials: 'same-origin' })
       .then(function(res){
         if (res.status === 401) throw new Error('wrong');
         if (!res.ok) throw new Error('fail');
         return res.json();
       })
       .then(function(data){
-        try { sessionStorage.setItem(STORAGE_KEY, password); } catch(e){}
         gate.style.display = 'none';
         dash.classList.add('is-visible');
-        exportLink.href = '/api/export?code=' + encodeURIComponent(password);
+        exportLink.href = '/api/export';
         allApps = data.applications || [];
         allApps.forEach(function(a){ seenIds.add(a.id); });
         counts = data.counts || counts;
@@ -778,8 +779,6 @@ table.leads td.td-muted{
           gateInput.value = '';
           gateInput.focus();
         } else {
-          try { sessionStorage.removeItem(STORAGE_KEY); } catch(e){}
-          password = null;
         }
       });
   }
@@ -788,7 +787,7 @@ table.leads td.td-muted{
     if (pollTimer) clearInterval(pollTimer);
     pollTimer = setInterval(function(){
       if (currentView !== 'cards') return;
-      fetch(buildUrl(0), { headers: { 'x-admin-password': password } })
+      fetch(buildUrl(0), { credentials: 'same-origin' })
         .then(function(res){ return res.ok ? res.json() : null; })
         .then(function(data){
           if (!data) return;
@@ -818,7 +817,7 @@ table.leads td.td-muted{
     if (!hasMore) return;
     loadMoreBtn.disabled = true;
     loadMoreBtn.textContent = 'Loading…';
-    fetch(buildUrl(allApps.length), { headers: { 'x-admin-password': password } })
+    fetch(buildUrl(allApps.length), { credentials: 'same-origin' })
       .then(function(res){ return res.ok ? res.json() : null; })
       .then(function(data){
         if (!data) return;
@@ -876,7 +875,7 @@ table.leads td.td-muted{
     });
     allApps = [];
     seenIds = new Set();
-    fetch(buildUrl(0), { headers: { 'x-admin-password': password } })
+    fetch(buildUrl(0), { credentials: 'same-origin' })
       .then(function(res){ return res.ok ? res.json() : null; })
       .then(function(data){
         if (!data) return;
@@ -1108,8 +1107,8 @@ table.leads td.td-muted{
 
   function saveStatus(id, status){
     fetch('/api/status', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-admin-password': password },
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: id, status: status }),
     }).catch(function(){});
   }
@@ -1117,8 +1116,8 @@ table.leads td.td-muted{
     counts.unseen = Math.max(0, counts.unseen - 1);
     updateHeader();
     fetch('/api/seen', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-admin-password': password },
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: id, seen: true }),
     }).catch(function(){});
   }
@@ -1202,7 +1201,7 @@ table.leads td.td-muted{
   }
 
   function loadTable(){
-    fetch('/api/submissions?view=table', { headers: { 'x-admin-password': password } })
+    fetch('/api/submissions?view=table', { credentials: 'same-origin' })
       .then(function(res){ return res.ok ? res.json() : null; })
       .then(function(data){
         if (!data) return;
@@ -1318,7 +1317,7 @@ table.leads td.td-muted{
             cell.textContent = s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Not reviewed';
           }
         }
-        fetch('/api/submissions?view=' + encodeURIComponent(currentFilter) + '&limit=1', { headers: { 'x-admin-password': password } })
+        fetch('/api/submissions?view=' + encodeURIComponent(currentFilter) + '&limit=1', { credentials: 'same-origin' })
           .then(function(r){ return r.ok ? r.json() : null; })
           .then(function(d){ if (d && d.counts) { counts = d.counts; updateCounts(); updateHeader(); } })
           .catch(function(){});
@@ -1373,7 +1372,7 @@ table.leads td.td-muted{
   });
 
   function loadWaitlist(showErrors){
-    fetch('/api/waitlist', { headers: { 'x-admin-password': password } })
+    fetch('/api/waitlist', { credentials: 'same-origin' })
       .then(function(res){
         if (!res.ok) throw new Error('Could not load waitlist');
         return res.json();
@@ -1417,8 +1416,7 @@ table.leads td.td-muted{
   }
 
   logoutBtn.addEventListener('click', function(){
-    try { sessionStorage.removeItem(STORAGE_KEY); } catch(e){}
-    password = null;
+    fetch('/api/admin-session', { method: 'DELETE', credentials: 'same-origin' });
     if (pollTimer) clearInterval(pollTimer);
     dash.classList.remove('is-visible');
     gate.style.display = 'flex';

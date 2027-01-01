@@ -1,46 +1,16 @@
 import { neon } from '@neondatabase/serverless';
-import { Redis } from '@upstash/redis';
+import { verifyAdminSession } from './_admin-auth.js';
+import { rateLimitRequest } from './_rate-limit.js';
 
 export const config = { runtime: 'edge' };
 
 const sql = neon(process.env.DATABASE_URL);
 
-const redis = (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN)
-  ? new Redis({
-      url: process.env.UPSTASH_REDIS_REST_URL,
-      token: process.env.UPSTASH_REDIS_REST_TOKEN,
-    })
-  : null;
-
-async function checkAuthAttempts(ip) {
-  if (!redis) return { blocked: false };
-  const key = `ratelimit:admin:${ip}`;
-  try {
-    const count = await redis.incr(key);
-    if (count === 1) await redis.expire(key, 300);
-    return { blocked: count > 20 };
-  } catch {
-    return { blocked: false };
-  }
-}
-
 export default async function handler(req) {
   if (req.method !== 'GET') return json({ error: 'Method not allowed' }, 405);
 
-  const ip = req.headers.get('x-forwarded-for') || 'unknown';
-  const { blocked } = await checkAuthAttempts(ip);
-  if (blocked) return json({ error: 'Too many attempts. Try again later.' }, 429);
-
-  const password = req.headers.get('x-admin-password');
-  const expected = process.env.ADMIN_PASSWORD;
-
-  if (!expected) {
-    console.error('[submissions] ADMIN_PASSWORD not set');
-    return json({ error: 'Server not configured' }, 500);
-  }
-  if (!password || password !== expected) {
-    return json({ error: 'Wrong password' }, 401);
-  }
+  if (!await verifyAdminSession(req)) return json({ error: 'Unauthorized' }, 401);
+  if (await rateLimitRequest(req, 'admin-submissions', 90, 60)) return json({ error: 'Too many requests. Please slow down.' }, 429);
 
   const url = new URL(req.url);
   const view = url.searchParams.get('view'); // 'inbox' | 'accepted' | 'rejected' | 'table' | null

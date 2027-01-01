@@ -1,17 +1,14 @@
 import { neon } from '@neondatabase/serverless';
+import { verifyAdminSession } from './_admin-auth.js';
+import { rateLimitRequest } from './_rate-limit.js';
 
 export const config = { runtime: 'edge' };
 
 const sql = neon(process.env.DATABASE_URL);
 
 export default async function handler(req) {
-  const url = new URL(req.url);
-  const code = url.searchParams.get('code');
-  const expected = process.env.ADMIN_PASSWORD;
-
-  if (!code || code !== expected) {
-    return new Response('Unauthorized', { status: 401 });
-  }
+  if (!await verifyAdminSession(req)) return new Response('Unauthorized', { status: 401, headers: { 'cache-control': 'no-store' } });
+  if (await rateLimitRequest(req, 'admin-export', 10, 60)) return new Response('Too many requests', { status: 429, headers: { 'cache-control': 'no-store' } });
 
   try {
     const rows = await sql`
@@ -39,12 +36,13 @@ export default async function handler(req) {
       status: 200,
       headers: {
         'content-type': 'text/csv; charset=utf-8',
+        'cache-control': 'no-store',
         'content-disposition': `attachment; filename="swk-applications-${new Date().toISOString().slice(0,10)}.csv"`,
       },
     });
   } catch (err) {
     console.error('[export] DB error:', err);
-    return new Response('Server error', { status: 500 });
+    return new Response('Server error', { status: 500, headers: { 'cache-control': 'no-store' } });
   }
 }
 

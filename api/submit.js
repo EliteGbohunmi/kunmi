@@ -1,15 +1,10 @@
 import { neon } from '@neondatabase/serverless';
-import { Redis } from '@upstash/redis';
+import { createHash } from 'crypto';
+import { getIntake, isOpen } from './_intake.js';
+import { rateLimitRequest } from './_rate-limit.js';
 import nodemailer from 'nodemailer';
 
 const sql = neon(process.env.DATABASE_URL);
-
-const redis = (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN)
-  ? new Redis({
-      url: process.env.UPSTASH_REDIS_REST_URL,
-      token: process.env.UPSTASH_REDIS_REST_TOKEN,
-    })
-  : null;
 
 function getRecipientIds() {
   const multi = process.env.TELEGRAM_CHAT_IDS;
@@ -154,28 +149,10 @@ function truncate(s, n) {
   return clean.length > n ? clean.slice(0, n - 1) + '…' : clean;
 }
 
-async function checkRateLimit(ip) {
-  if (!redis) return { limited: false };
-  const key = `ratelimit:submit:${ip}`;
-  try {
-    const count = await redis.incr(key);
-    if (count === 1) await redis.expire(key, 60);
-    return { limited: count > 5 };
-  } catch {
-    return { limited: false };
-  }
-}
-
 export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
-    return;
-  }
-
-  const ip = req.headers['x-forwarded-for'] || 'unknown';
-  const { limited } = await checkRateLimit(ip);
-  if (limited) {
-    res.status(429).json({ error: 'Too many submissions. Please try again in a minute.' });
     return;
   }
 
@@ -184,6 +161,16 @@ export default async function handler(req, res) {
     body = typeof req.body === 'object' && req.body !== null ? req.body : await readJson(req);
   } catch {
     res.status(400).json({ error: 'Invalid request body' });
+    return;
+  }
+
+  if (JSON.stringify(body).length > 30000) {
+    res.status(413).json({ error: 'Request is too large.' });
+    return;
+  }
+
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    res.status(400).json({ error: 'Invalid request body.' });
     return;
   }
 
@@ -205,7 +192,44 @@ export default async function handler(req, res) {
     return;
   }
 
-  const emailNorm = String(body.email).trim();
+  const emailNorm = String(body.email).trim().toLowerCase();
+  const intake = await getIntake();
+  if (!isOpen(intake)) {
+    const rawInvite = typeof body.inviteToken === 'string' ? body.inviteToken : '';
+    if (!/^[a-f0-9]{64}$/i.test(rawInvite)) {
+      res.status(403).json({ error: 'Applications are closed. Please use a valid private invitation.' });
+      return;
+    }
+    const inviteHash = createHash('sha256').update(rawInvite).digest('hex');
+    try {
+      await sql`CREATE TABLE IF NOT EXISTS application_invites (
+        token_hash TEXT PRIMARY KEY,
+        email TEXT NOT NULL,
+        expires_at TIMESTAMPTZ NOT NULL,
+        used_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )`;
+      const claimed = await sql`UPDATE application_invites
+        SET used_at = NOW()
+        WHERE token_hash = ${inviteHash}
+          AND email = ${emailNorm}
+          AND used_at IS NULL
+          AND expires_at > NOW()
+        RETURNING token_hash`;
+      if (!claimed.length) {
+        res.status(403).json({ error: 'This invitation is invalid, expired, or has already been used.' });
+        return;
+      }
+    } catch (err) {
+      console.error('[submit] invite validation failed:', err);
+      res.status(500).json({ error: 'Could not validate the invitation. Please try again.' });
+      return;
+    }
+  }
+  if (await rateLimitRequest(req, 'application-submit', 5, 60, emailNorm)) {
+    res.status(429).json({ error: 'Too many submissions from this email. Please try again in a minute.' });
+    return;
+  }
   const name = String(body.name).trim();
   const whatsapp = String(body.whatsapp).trim();
   const country = String(body.country).trim();
@@ -265,7 +289,7 @@ export default async function handler(req, res) {
       });
     }
 
-    res.status(200).json({ success: true, id: resultId, duplicate: wasDuplicate });
+    res.status(200).json({ success: true });
   } catch (err) {
     console.error('[submit] DB error:', err);
     res.status(500).json({ error: 'Something went wrong. Please try again.' });

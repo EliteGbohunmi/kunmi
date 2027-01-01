@@ -1,4 +1,6 @@
 import { neon } from '@neondatabase/serverless';
+import { createHash, randomBytes } from 'node:crypto';
+import { rateLimitRequest } from './_rate-limit.js';
 
 const sql = neon(process.env.DATABASE_URL);
 const FOUNDER = (process.env.FOUNDER_EMAIL || 'oluwabukunmidurosomo@gmail.com').toLowerCase();
@@ -42,17 +44,76 @@ async function pushToSheet(row) {
   }
 }
 
+async function ensureDeviceTable() {
+  await sql`CREATE TABLE IF NOT EXISTS member_device_tokens (
+    token_hash TEXT PRIMARY KEY, email TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    last_used_at TIMESTAMPTZ, revoked_at TIMESTAMPTZ
+  )`;
+}
+const hashDeviceToken = (token) => createHash('sha256').update(token).digest('hex');
+const requestHeader = (req, name) => req?.headers?.get ? (req.headers.get(name) || '') : (req?.headers?.[name] || req?.headers?.[name.toLowerCase()] || '');
+const splitStoredList = (value) => value ? String(value).split(',').map(x => x.trim()).filter(Boolean) : [];
+
+async function getDeviceProfile(req, res) {
+  const token = requestHeader(req, 'x-profile-device-token');
+  if (!/^[a-f0-9]{64}$/i.test(token)) return res.status(401).json({ error: 'This device is not recognised.' });
+  const tokenHash = hashDeviceToken(token);
+  if (await rateLimitRequest(req, 'member-profile-device-read', 30, 3600, tokenHash)) return res.status(429).json({ error: 'Too many requests. Please try again later.' });
+  await ensureDeviceTable();
+  const rows = await sql`SELECT m.* FROM members m JOIN member_device_tokens d ON LOWER(d.email) = LOWER(m.email)
+    WHERE d.token_hash = ${tokenHash} AND d.revoked_at IS NULL LIMIT 1`;
+  if (!rows.length) return res.status(401).json({ error: 'This device is no longer authorised.' });
+  const m = rows[0];
+  await sql`UPDATE member_device_tokens SET last_used_at = NOW() WHERE token_hash = ${tokenHash}`;
+  return res.status(200).json({ success: true, code: m.member_code, became_at: m.became_member_at, profile: {
+    full_name:m.full_name, preferred_name:m.preferred_name, email:m.email, pronoun:m.pronoun,
+    birth_day:String(m.birth_day || ''), birth_month:String(m.birth_month || ''), photo:m.photo,
+    city:m.city, org:m.org, focus:m.focus, main_skill:m.main_skill, current_project:m.current_project,
+    social_link:m.social_link, goal_12m:m.goal_12m, learn_three:m.learn_three,
+    skills_wanted:splitStoredList(m.skills_wanted), hours_per_week:m.hours_per_week, challenge:m.challenge,
+    learning_style:m.learning_style, worth_it:m.worth_it, want_to_build:m.want_to_build,
+    projects_12m:m.projects_12m, can_offer:m.can_offer, collab:m.collab, wants_partner:m.wants_partner,
+    availability:splitStoredList(m.availability), activities:splitStoredList(m.activities),
+    heard_from:m.heard_from, extra_note:m.extra_note, question_for_kunmi:m.question_for_kunmi
+  }});
+}
+
 export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method === 'GET') { try { return await getDeviceProfile(req, res); } catch (err) { console.error('[profile] device read error:', err); return res.status(500).json({ error: 'Could not load your saved profile.' }); } }
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   const b = (typeof req.body === 'object' && req.body) ? req.body : {};
+  if (JSON.stringify(b).length > 200000) return res.status(413).json({ error: 'Profile submission is too large.' });
   if (s(b.website)) return res.status(200).json({ success: true });
 
-  const email = (s(b.email, 200) || '').toLowerCase();
+  const deviceToken = requestHeader(req, 'x-profile-device-token');
+  if (b.revoke_device === true) {
+    if (!/^[a-f0-9]{64}$/i.test(deviceToken)) return res.status(401).json({ error: 'This device is not recognised.' });
+    try {
+      await ensureDeviceTable();
+      const revoked = await sql`UPDATE member_device_tokens SET revoked_at = NOW()
+        WHERE token_hash = ${hashDeviceToken(deviceToken)} AND revoked_at IS NULL RETURNING token_hash`;
+      return revoked.length ? res.status(200).json({ success: true }) : res.status(401).json({ error: 'This device is already unauthorised.' });
+    } catch (err) {
+      console.error('[profile] device revoke error:', err);
+      return res.status(500).json({ error: 'Could not disconnect this device.' });
+    }
+  }
+  if (deviceToken && !/^[a-f0-9]{64}$/i.test(deviceToken)) return res.status(401).json({ error: 'This device is not recognised.' });
+  let email = (s(b.email, 200) || '').toLowerCase();
+  if (deviceToken) {
+    await ensureDeviceTable();
+    const authorised = await sql`SELECT email FROM member_device_tokens WHERE token_hash = ${hashDeviceToken(deviceToken)} AND revoked_at IS NULL LIMIT 1`;
+    if (!authorised.length) return res.status(401).json({ error: 'This device is no longer authorised.' });
+    email = String(authorised[0].email).toLowerCase();
+  }
+  if (email && await rateLimitRequest(req, 'member-profile-submit', 10, 3600, deviceToken ? hashDeviceToken(deviceToken) : email)) return res.status(429).json({ error: 'Too many profile submissions from this device or email. Please try again later.' });
   const photo = (typeof b.photo === 'string' && b.photo.length < 150000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(b.photo)) ? b.photo : null;
   const day = parseInt(b.birth_day, 10);
   const month = parseInt(b.birth_month, 10);
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Please enter a valid email.' });
+  if (!deviceToken && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Please enter a valid email.' });
   if (!photo) return res.status(400).json({ error: 'Please add your photo.' });
   if (!(month >= 1 && month <= 12) || !(day >= 1 && day <= DAYS[month - 1])) {
     return res.status(400).json({ error: 'That birthday is not a real date.' });
@@ -151,7 +212,15 @@ export default async function handler(req, res) {
       'Last updated (WAT)': wat(m.updated_at),
     });
 
-    return res.status(200).json({ success: true, code: m.member_code, became_at: m.became_member_at });
+    let returnedToken = deviceToken;
+    if (!returnedToken) {
+      returnedToken = randomBytes(32).toString('hex');
+      await ensureDeviceTable();
+      await sql`INSERT INTO member_device_tokens (token_hash, email, last_used_at) VALUES (${hashDeviceToken(returnedToken)}, ${email}, NOW())`;
+    } else {
+      await sql`UPDATE member_device_tokens SET last_used_at = NOW() WHERE token_hash = ${hashDeviceToken(returnedToken)} AND revoked_at IS NULL`;
+    }
+    return res.status(200).json({ success: true, code: m.member_code, became_at: m.became_member_at, device_token: returnedToken });
   } catch (err) {
     console.error('[profile] error:', err);
     return res.status(500).json({ error: 'Something went wrong. Please try again.' });

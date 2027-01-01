@@ -142,7 +142,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-bottom:2px solid var(--
 .btn.back,.btn.alt{background:none;color:var(--pu);padding:14px 22px;border-color:var(--pu)}
 .btn.back{border-color:transparent;color:var(--mut)}
 .btn.alt:hover{background:rgba(74,13,143,.07)}
-.done h2{font:800 2rem var(--disp);letter-spacing:-.04em;line-height:1.05}
+.review-list{display:grid;gap:12px}.review-group{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:18px 20px}.review-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.review-head h3{font:700 1.15rem var(--disp)}.review-edit{border:0;background:none;color:var(--pu);font:600 .9rem 'Archivo',sans-serif;cursor:pointer}.review-answer{padding:10px 0;border-top:1px solid var(--bd);margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere}.review-answer b{display:block;font-size:.82rem;color:var(--mut);margin-bottom:3px}.review-photo{width:72px;height:72px;object-fit:cover;border-radius:12px;margin-top:8px}.saved-note{color:var(--mut);font-size:.86rem;margin-top:10px}.done h2{font:800 2rem var(--disp);letter-spacing:-.04em;line-height:1.05}
 .done>p{color:var(--mut);margin-top:10px}
 .bw{margin:18px 0 6px}
 .bdg{display:block;width:min(100%,320px);border-radius:16px;box-shadow:0 24px 50px -24px rgba(28,16,56,.55);animation:bdin .8s var(--e) both}
@@ -280,7 +280,25 @@ var S=[
  {k:'question_for_kunmi',l:'If you could ask Kunmi one question about your personal development journey, what would it be?',type:'area'}]}
 ];
 S.forEach(function(s){s.f.forEach(function(f){f.r=!f.opt})});
-var D={},i=0,dir=1,first=true,$=function(id){return document.getElementById(id)};
+var D={},i=0,dir=1,first=true,deviceToken='',dbPromise=null,$=function(id){return document.getElementById(id)};
+
+function openProfileDB(){
+ if(!('indexedDB' in window))return Promise.reject(new Error('Device storage is unavailable'));
+ if(dbPromise)return dbPromise;
+ dbPromise=new Promise(function(resolve,reject){
+  var r=indexedDB.open('swk-member-profile',1);
+  r.onupgradeneeded=function(){if(!r.result.objectStoreNames.contains('records'))r.result.createObjectStore('records',{keyPath:'id'})};
+  r.onsuccess=function(){resolve(r.result)};r.onerror=function(){reject(r.error)};
+ });
+ return dbPromise;
+}
+function dbPut(id,value){return openProfileDB().then(function(db){return new Promise(function(resolve,reject){var tx=db.transaction('records','readwrite');tx.objectStore('records').put({id:id,value:value});tx.oncomplete=resolve;tx.onerror=function(){reject(tx.error)}})})}
+function dbGet(id){return openProfileDB().then(function(db){return new Promise(function(resolve,reject){var tx=db.transaction('records','readonly'),r=tx.objectStore('records').get(id);r.onsuccess=function(){resolve(r.result?r.result.value:null)};r.onerror=function(){reject(r.error)}})})}
+function dbDelete(id){return openProfileDB().then(function(db){return new Promise(function(resolve,reject){var tx=db.transaction('records','readwrite');tx.objectStore('records').delete(id);tx.oncomplete=resolve;tx.onerror=function(){reject(tx.error)}})})}
+function saveDraft(){
+ return dbPut('draft',{data:D,step:i}).catch(function(){});
+}
+
 function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}
 function pad(n){return ('0000'+n).slice(-4)}
 function fld(f,n){
@@ -340,13 +358,13 @@ function show(){
  $('qs').innerHTML='<div class="swap" style="--dx:'+(26*dir)+'px">'+s.f.map(fld).join('')+
  (i===S.length-1?'<input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">':'')+'</div>';
  $('nav').innerHTML=(i>0?'<button class="btn back" id="back" type="button">Back</button>':'')+
- '<button class="btn go" id="next" type="button"><span>'+(i===S.length-1?'Submit':'Next')+'</span>'+ARROW+'</button>';
+ '<button class="btn go" id="next" type="button"><span>'+(i===S.length-1?'Review answers':'Next')+'</span>'+ARROW+'</button>';
  $('next').onclick=next;$('err').textContent='';
- if($('back'))$('back').onclick=function(){read();dir=-1;i--;show()};
+ if($('back'))$('back').onclick=function(){read();saveDraft();dir=-1;i--;show()};
  if($('phBtn')){$('phBtn').onclick=function(){$('phIn').click()};
   $('phIn').onchange=function(){var f=this.files[0];if(!f)return;$('phHint').textContent='Shrinking…';
    shrink(f,function(d){if(!d){$('phHint').textContent='That file didn’t open. Try a JPG or PNG photo.';return}
-    D.photo=d;$('phHint').textContent='Photo ready. Saved at '+Math.round(d.length*.75/1024)+' KB.';$('phBtn').textContent='Change photo';pv()})}}
+    D.photo=d;$('phHint').textContent='Photo ready. Saved at '+Math.round(d.length*.75/1024)+' KB.';$('phBtn').textContent='Change photo';pv();saveDraft()})}}
  if(D.photo&&$('phBtn'))$('phBtn').textContent='Change photo';
  $('sl').textContent=i+1;$('fill').style.transform='scaleX('+((i+1)/S.length)+')';
  $('stp').textContent='Step '+(i+1)+': '+s.t;$('std').textContent=s.h;$('std').style.display=s.h?'':'none';
@@ -401,28 +419,56 @@ function done(){
  $('qs').innerHTML='<div class="q done swap"><h2>Thank you for taking the time to complete this form!</h2>'+(D.code?'<div class="mem"><p>Your member number</p><b>'+esc(D.code)+'</b>'+(when?'<p>You officially became a member of Start With Kunmi on <strong>'+esc(when)+'</strong>.</p>':'')+'</div>':'')+'<p>We’re glad you’re here.</p><p>Remember, you don’t have to have everything figured out. You just need to be willing to start.</p><p class="tag">Learn. Build. Create. Become.</p><p>Welcome to Start With Kunmi.</p><div class="acts"><a class="btn alt" href="'+SITE+'">Back to the site</a></div></div>';
  $('tk').scrollIntoView({behavior:'smooth',block:'start'});confetti();
 }
-function next(){
- read();if(!check())return;
- if(i===0){
-  var c=$('next');c.disabled=true;c.firstChild.textContent='Checking…';
-  var back=function(ok,msg){c.disabled=false;c.firstChild.textContent='Next';if(ok){i++;show()}else{$('err').innerHTML=msg}};
-  fetch('/api/member-check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:D.email})})
-  .then(function(r){return r.text()})
-  .then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}
-   if(j&&j.member===false)back(false,'We couldn’t find a member with that email. Use the email you applied with, or <a href="'+SITE+'#register">apply here</a>.');
-   else{D.founder=!!(j&&j.founder);if(D.founder)D.preferred_name='KUNMITHEGREAT';back(true)}})
-  .catch(function(){back(true)});
-  return;
- }
- if(i<S.length-1){i++;show();return}
- var b=$('next');b.disabled=true;b.firstChild.textContent='Submitting…';
- var P=payload();P.website=$('website').value;
- fetch('/api/profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(P)})
- .then(function(r){return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}return{ok:r.ok,j:j,s:r.status}})})
- .then(function(x){if(!x.j)throw new Error('We couldn’t reach the server (code '+x.s+'). Please try again in a few minutes.');if(!x.ok)throw new Error(x.j.error||'Something went wrong. Try again.');D.code=x.j.code;D.becameAt=x.j.became_at;done()})
- .catch(function(e){b.disabled=false;b.firstChild.textContent='Submit';$('err').textContent=e.message||'Something went wrong. Try again.'});
+
+function reviewValue(f){
+ if(f.type==='photo')return D.photo?'<img class="review-photo" src="'+D.photo+'" alt="Selected profile photo">':'Not added';
+ if(f.type==='bday')return esc((D.birth_day||'')+' '+(D.birth_month?M[+D.birth_month-1]:''));
+ var v=D[f.k];
+ if(Array.isArray(v))v=v.map(function(x){return x===f.other&&D[f.k+'_o']?D[f.k+'_o']:x}).join(', ');
+ else if(f.other&&v===f.other)v=D[f.k+'_o']||v;
+ return esc(v||'Not answered');
 }
-$('qs').addEventListener('input',pv);$('qs').addEventListener('change',pv);
+function review(){
+ read();saveDraft();
+ var html='<div class="review-list"><div class="q"><h2>Review your answers</h2><p class="hint">Check your information before submitting. You can return to any section to make changes.</p></div>';
+ S.forEach(function(section,n){
+  html+='<section class="review-group"><div class="review-head"><h3>'+esc(section.t)+'</h3><button class="review-edit" type="button" data-edit="'+n+'">Edit section</button></div>';
+  section.f.forEach(function(f){html+='<div class="review-answer"><b>'+esc(f.l)+'</b>'+reviewValue(f)+'</div>'});
+  html+='</section>';
+ });
+ html+='<input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true"></div>';
+ $('qs').innerHTML=html;
+ [].forEach.call(document.querySelectorAll('[data-edit]'),function(btn){btn.onclick=function(){i=+btn.getAttribute('data-edit');show()}});
+ $('nav').innerHTML='<button class="btn back" id="reviewBack" type="button">Back to form</button><button class="btn go" id="submitProfile" type="button"><span>Submit profile</span>'+ARROW+'</button>';
+ $('reviewBack').onclick=function(){i=S.length-1;show()};
+ $('submitProfile').onclick=submitProfile;
+ $('err').textContent='';
+ $('hd').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function submitProfile(){
+ var b=$('submitProfile');b.disabled=true;b.firstChild.textContent='Submitting…';
+ var P=payload();P.website=$('website')?$('website').value:'';
+ var headers={'Content-Type':'application/json'};
+ if(deviceToken)headers['x-profile-device-token']=deviceToken;
+ fetch('/api/profile',{method:'POST',credentials:'same-origin',headers:headers,body:JSON.stringify(P)})
+ .then(function(r){return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}return{ok:r.ok,j:j,s:r.status}})})
+ .then(function(x){
+  if(!x.j)throw new Error('We couldn’t reach the server (code '+x.s+'). Please try again in a few minutes.');
+  if(!x.ok)throw new Error(x.j.error||'Something went wrong. Try again.');
+  D.code=x.j.code;D.becameAt=x.j.became_at;
+  if(x.j.device_token){deviceToken=x.j.device_token;return dbPut('device-token',deviceToken).then(function(){return dbDelete('draft')}).then(done)}
+  return dbDelete('draft').then(done);
+ })
+ .catch(function(e){b.disabled=false;b.firstChild.textContent='Submit profile';$('err').textContent=e.message||'Something went wrong. Try again.'});
+}
+
+function next(){
+ read();saveDraft();
+ if(!check())return;
+ if(i<S.length-1){i++;show();return}
+ review();
+}
+$('qs').addEventListener('input',function(){pv();read();saveDraft()});$('qs').addEventListener('change',function(){pv();read();saveDraft()});
 (function(){var t=$('tg'),m=$('mm');function o(x){m.classList.toggle('on',x);t.classList.toggle('on',x);t.setAttribute('aria-expanded',x);document.body.classList.toggle('mopen',x)}
  t.onclick=function(){o(!m.classList.contains('on'))};m.addEventListener('click',function(e){if(e.target.tagName==='A')o(false)});document.addEventListener('keydown',function(e){if(e.key==='Escape')o(false)})})();
 (function(){
@@ -431,7 +477,47 @@ $('qs').addEventListener('input',pv);$('qs').addEventListener('change',pv);
  var io=new IntersectionObserver(function(en){en.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});
  [].forEach.call(els,function(e){io.observe(e)});
 })();
-show();
+function hydrateProfile(profile){
+ var out=Object.assign({},profile);
+ S.forEach(function(section){section.f.forEach(function(f){
+  if(!f.other)return;
+  if(f.type==='multi'&&Array.isArray(out[f.k])){
+   var values=out[f.k],other=values.find(function(v){return String(v).indexOf('Other: ')===0});
+   if(other){out[f.k]=values.map(function(v){return String(v).indexOf('Other: ')===0?f.other:v});out[f.k+'_o']=String(other).slice(7)}
+  }else if(typeof out[f.k]==='string'&&out[f.k].indexOf('Other: ')===0){
+   out[f.k+'_o']=out[f.k].slice(7);out[f.k]=f.other;
+  }
+ })});
+ return out;
+}
+async function initProfile(){
+ try{
+  var savedToken=await dbGet('device-token');
+  if(savedToken){
+   deviceToken=savedToken;
+   var r=await fetch('/api/profile',{method:'GET',credentials:'same-origin',headers:{'x-profile-device-token':deviceToken,'Cache-Control':'no-store'}});
+   var j=await r.json();
+   if(r.ok&&j.profile){D=hydrateProfile(j.profile);D.code=j.code;D.becameAt=j.became_at;$('introp').innerHTML='<p>Your saved profile has been loaded on this device. Review and update any information you want to change.</p><p><button class="review-edit" id="forgetDevice" type="button">Stop remembering this device</button></p>';
+   $('forgetDevice').onclick=async function(){
+    if(!confirm('Stop this device from automatically opening your saved profile?'))return;
+    this.disabled=true;
+    try{
+     var revoked=await fetch('/api/profile',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','x-profile-device-token':deviceToken},body:JSON.stringify({revoke_device:true})});
+     if(!revoked.ok)throw new Error('Could not disconnect this device. Try again.');
+     await dbDelete('device-token');await dbDelete('draft');deviceToken='';location.reload();
+    }catch(err){this.disabled=false;alert(err.message||'Could not disconnect this device.')}
+   };
+   await dbDelete('draft')}
+   else{deviceToken='';await dbDelete('device-token')}
+  }
+  if(!deviceToken){
+   var draft=await dbGet('draft');
+   if(draft&&draft.data){D=draft.data;i=Math.max(0,Math.min(S.length-1,Number(draft.step)||0));$('introp').innerHTML='<p>Your unfinished form has been restored on this device. Continue where you left off.</p>'}
+  }
+ }catch(err){console.warn('[profile] local restore unavailable',err)}
+ show();
+}
+initProfile();
 </script>
 </body>
 </html>

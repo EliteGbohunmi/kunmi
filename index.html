@@ -1798,10 +1798,6 @@ textarea.input{resize:vertical;min-height:100px;line-height:1.6}
           <input type="text" id="f-website" name="website" tabindex="-1" autocomplete="off">
         </div>
 
-        <div class="dup-warning" id="dupWarning">
-          <strong>Heads up:</strong> It looks like you've applied before with this email. Submitting again will update your previous application.
-        </div>
-
         <p id="form-error" class="form-error hidden" role="alert"></p>
 
         <div class="form-actions">
@@ -2349,14 +2345,12 @@ window.SWK_COUNTRY_CODE = (function(){
   var confirmedSec = document.getElementById('confirmed');
   var btnAnother = document.getElementById('btn-another');
   var btnHome = document.getElementById('btn-home');
-  var dupWarning = document.getElementById('dupWarning');
 
   var phoneWrap = document.getElementById('phoneWrap');
   var phonePrefix = document.getElementById('phonePrefix');
   var phoneInput = document.getElementById('f-wa');
 
   var isSubmitting = false;
-  var lastCheckedEmail = '';
   var currentDialCode = '';
   var touched = {};
 
@@ -2679,8 +2673,6 @@ window.SWK_COUNTRY_CODE = (function(){
     btnNextText.textContent = last ? 'Submit Application' : 'Continue';
     btnNextArrow.style.display = last ? 'none' : 'inline-block';
     errEl.classList.add('hidden');
-    if (i !== total - 1 && dupWarning) dupWarning.classList.remove('show');
-    if (i === total - 1) checkDuplicateOnLastStep();
   }
 
   btnBack.addEventListener('click', function(){
@@ -2837,6 +2829,7 @@ window.SWK_COUNTRY_CODE = (function(){
       currentChallenge: radioVal('currentChallenge'),
       finalResponse: (form.querySelector('#f-finalResponse').value || '').trim(),
       source: 'Start With Kunmi — Apply',
+      inviteToken: (new URLSearchParams(window.location.search).get('invite') || '').trim(),
       website: (honeypot && honeypot.value) || ''
     };
 
@@ -2896,7 +2889,6 @@ window.SWK_COUNTRY_CODE = (function(){
       phoneInput.disabled = true;
       currentDialCode = '';
       form.querySelectorAll('.field-msg').forEach(function(m){ m.textContent = ''; m.classList.remove('is-error'); });
-      if (dupWarning) dupWarning.classList.remove('show');
       showStep(0);
       confirmedSec.classList.remove('show');
       registerSec.style.display = '';
@@ -2909,34 +2901,6 @@ window.SWK_COUNTRY_CODE = (function(){
     });
   }
 
-  // ---------- DUPLICATE WARNING ----------
-  var emailEl = document.getElementById('f-email');
-  function checkDuplicate(){
-    var v = emailEl.value.trim();
-    if (!v || validateEmail(v)) { dupWarning.classList.remove('show'); return; }
-    var norm = v.toLowerCase();
-    if (norm === lastCheckedEmail) return;
-    lastCheckedEmail = norm;
-    fetch('/api/check-email', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: v })
-    })
-    .then(function(res){ return res.ok ? res.json() : null; })
-    .then(function(data){
-      if (!data || !dupWarning) return;
-      if (emailEl.value.trim().toLowerCase() !== norm) return;
-      if (data.exists) dupWarning.classList.add('show');
-      else dupWarning.classList.remove('show');
-    })
-    .catch(function(){});
-  }
-  function checkDuplicateOnLastStep(){ checkDuplicate(); }
-  emailEl.addEventListener('blur', checkDuplicate);
-  emailEl.addEventListener('input', function(){
-    var norm = emailEl.value.trim().toLowerCase();
-    if (norm !== lastCheckedEmail) dupWarning.classList.remove('show');
-  });
 
   showStep(0);
 })();
@@ -3406,7 +3370,9 @@ window.SWK_COUNTRY_CODE = (function(){
       .replace(/"/g,'&quot;')
   }
 
-  function closed(){return Date.now()>=CLOSE}
+  var inviteToken=(new URLSearchParams(window.location.search).get('invite')||'').trim();
+
+  function closed(){return Date.now()>=CLOSE&&!inviteToken}
   function pad(n){return ('0'+n).slice(-2)}
 
   function fmt(ms){
@@ -3572,7 +3538,7 @@ window.SWK_COUNTRY_CODE = (function(){
                 '<path stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7"/>'+
               '</svg>'+
             '</span>'+
-            '<h2>'+(x.j.duplicate?'You’re already <em>on the list.</em>':'You’re on the <em>waitlist.</em>')+'</h2>'+
+            '<h2>You’re on the <em>waitlist.</em></h2>'+
             '<p class="lede">We’ve received your details. If you’re a fit for Start With Kunmi, we’ll contact you by email.</p>'+
           '</div>';
 
