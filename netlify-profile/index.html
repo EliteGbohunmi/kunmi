@@ -366,7 +366,7 @@ function show(){
  if(D.photo&&$('phBtn'))$('phBtn').textContent='Change photo';
  $('sl').textContent=i+1;$('fill').style.transform='scaleX('+((i+1)/S.length)+')';
  $('stp').textContent='Step '+(i+1)+': '+s.t;$('std').textContent=s.h;$('std').style.display=s.h?'':'none';
- pv();dir=1;
+ pv();dir=1;saveDraft();
  if(!first)$('hd').scrollIntoView({behavior:'smooth',block:'start'});first=false;
 }
 function read(){
