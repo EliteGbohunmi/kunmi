@@ -13,7 +13,9 @@
 <main class="card">
   <div class="eyebrow">Start With Kunmi · Admin</div>
   <h1>Create a private application link</h1>
-  <p>Generate a single-use invitation for <strong>obanoriemmanuel@gmail.com</strong>. It expires after 48 hours. A new link invalidates any earlier unused invitation for this email.</p>
+  <p>Enter the applicant's email address to create a single-use invitation. It expires after 48 hours. Generating another link for the same email invalidates its earlier unused invitation.</p>
+  <label for="email">Applicant email address</label>
+  <input class="field" id="email" type="email" autocomplete="email" required placeholder="name@example.com">
   <label for="password">Admin password</label>
   <input class="field" id="password" type="password" autocomplete="current-password" placeholder="Enter admin password">
   <button class="btn" id="create">Generate invitation link</button>
@@ -22,12 +24,13 @@
 </main>
 <script>
 (function(){
-  var create=document.getElementById('create'),copy=document.getElementById('copy'),result=document.getElementById('result'),url=document.getElementById('url'),error=document.getElementById('error'),password=document.getElementById('password');
+  var create=document.getElementById('create'),copy=document.getElementById('copy'),result=document.getElementById('result'),url=document.getElementById('url'),error=document.getElementById('error'),password=document.getElementById('password'),email=document.getElementById('email');
   create.addEventListener('click',function(){
+    if(!email.value.trim()){error.textContent='Enter the applicant email address.';email.focus();return;}
     create.disabled=true;create.textContent='Generating…';error.textContent='';result.style.display='none';
-    fetch('/api/invite',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','x-admin-password':password.value},body:'{}'})
+    fetch('/api/invite',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','x-admin-password':password.value},body:JSON.stringify({email:email.value.trim()})})
       .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Could not generate link');return j;});})
-      .then(function(j){url.textContent=window.location.origin+j.path;result.style.display='block';})
+      .then(function(j){url.textContent=window.location.origin+j.path;result.style.display='block';result.querySelector('p').textContent='Invitation for '+j.email+'. Send this link privately. It stops working after one successful application or 48 hours.';})
       .catch(function(e){error.textContent=e.message;})
       .finally(function(){create.disabled=false;create.textContent='Generate invitation link';});
   });
