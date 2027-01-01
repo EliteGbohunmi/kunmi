@@ -281,6 +281,22 @@ var S=[
 ];
 S.forEach(function(s){s.f.forEach(function(f){f.r=!f.opt})});
 var D={},i=0,dir=1,first=true,$=function(id){return document.getElementById(id)};
+var DRAFT_KEY='swk_member_profile_draft_v1';
+function saveDraft(){
+ try{localStorage.setItem(DRAFT_KEY,JSON.stringify({data:D,step:i,savedAt:Date.now()}));}
+ catch(e){/* Keep the form usable if browser storage is unavailable or full. */}
+}
+function restoreDraft(){
+ try{
+  var raw=localStorage.getItem(DRAFT_KEY);if(!raw)return;
+  var draft=JSON.parse(raw);
+  if(!draft||!draft.data||typeof draft.data!=='object')return;
+  D=draft.data;
+  if(typeof draft.step==='number'&&draft.step>=0&&draft.step<S.length)i=draft.step;
+ }catch(e){D={};i=0}
+}
+function clearDraft(){try{localStorage.removeItem(DRAFT_KEY)}catch(e){}}
+
 function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}
 function pad(n){return ('0000'+n).slice(-4)}
 function fld(f,n){
@@ -346,7 +362,7 @@ function show(){
  if($('phBtn')){$('phBtn').onclick=function(){$('phIn').click()};
   $('phIn').onchange=function(){var f=this.files[0];if(!f)return;$('phHint').textContent='Shrinking…';
    shrink(f,function(d){if(!d){$('phHint').textContent='That file didn’t open. Try a JPG or PNG photo.';return}
-    D.photo=d;$('phHint').textContent='Photo ready. Saved at '+Math.round(d.length*.75/1024)+' KB.';$('phBtn').textContent='Change photo';pv()})}}
+    D.photo=d;$('phHint').textContent='Photo ready. Saved at '+Math.round(d.length*.75/1024)+' KB.';$('phBtn').textContent='Change photo';saveDraft();pv()})}}
  if(D.photo&&$('phBtn'))$('phBtn').textContent='Change photo';
  $('sl').textContent=i+1;$('fill').style.transform='scaleX('+((i+1)/S.length)+')';
  $('stp').textContent='Step '+(i+1)+': '+s.t;$('std').textContent=s.h;$('std').style.display=s.h?'':'none';
@@ -433,11 +449,14 @@ function next(){
    if(!x.j)throw new Error('We couldn’t read the server response (code '+x.s+'). Please try again in a few minutes.');
    if(!x.ok)throw new Error(x.j.error||'Something went wrong. Try again.');
    if(x.j.success!==true||typeof x.j.code!=='string'||!x.j.code.trim())throw new Error('The server did not confirm that your profile was saved. Please try again.');
-   D.code=x.j.code;D.becameAt=x.j.became_at||null;done();
+   D.code=x.j.code;D.becameAt=x.j.became_at||null;clearDraft();done();
   })
   .catch(function(e){b.disabled=false;b.firstChild.textContent='Submit';$('err').textContent=e.message||'Something went wrong. Try again.'});
 }
-$('qs').addEventListener('input',pv);$('qs').addEventListener('change',pv);
+$('qs').addEventListener('input',function(){read();saveDraft();pv()});
+$('qs').addEventListener('change',function(){read();saveDraft();pv()});
+window.addEventListener('pagehide',function(){if($('pg').style.display!=='none'){read();saveDraft()}});
+restoreDraft();
 (function(){var t=$('tg'),m=$('mm');function o(x){m.classList.toggle('on',x);t.classList.toggle('on',x);t.setAttribute('aria-expanded',x);document.body.classList.toggle('mopen',x)}
  t.onclick=function(){o(!m.classList.contains('on'))};m.addEventListener('click',function(e){if(e.target.tagName==='A')o(false)});document.addEventListener('keydown',function(e){if(e.key==='Escape')o(false)})})();
 (function(){
