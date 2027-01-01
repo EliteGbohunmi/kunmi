@@ -2837,6 +2837,7 @@ window.SWK_COUNTRY_CODE = (function(){
       currentChallenge: radioVal('currentChallenge'),
       finalResponse: (form.querySelector('#f-finalResponse').value || '').trim(),
       source: 'Start With Kunmi — Apply',
+      inviteToken: (new URLSearchParams(window.location.search).get('invite') || '').trim(),
       website: (honeypot && honeypot.value) || ''
     };
 
@@ -3406,7 +3407,9 @@ window.SWK_COUNTRY_CODE = (function(){
       .replace(/"/g,'&quot;')
   }
 
-  function closed(){return Date.now()>=CLOSE}
+  var inviteToken=(new URLSearchParams(window.location.search).get('invite')||'').trim();
+
+  function closed(){return Date.now()>=CLOSE&&!inviteToken}
   function pad(n){return ('0'+n).slice(-2)}
 
   function fmt(ms){
