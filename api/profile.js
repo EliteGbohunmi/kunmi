@@ -42,7 +42,27 @@ async function pushToSheet(row) {
   }
 }
 
+const ALLOWED_ORIGIN = /^https:\/\/(?:[a-z0-9-]+\.)?netlify\.app$/i;
+const MAIN_ORIGIN = 'https://startwithkunmi.vercel.app';
+
+function setCors(req, res) {
+  const origin = req.headers.origin || '';
+  const allowed = origin === MAIN_ORIGIN || ALLOWED_ORIGIN.test(origin);
+  if (allowed) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Max-Age', '86400');
+  }
+  return allowed;
+}
+
 export default async function handler(req, res) {
+  const origin = req.headers.origin || '';
+  const allowedOrigin = setCors(req, res);
+  if (req.method === 'OPTIONS') return res.status(allowedOrigin ? 204 : 403).end();
+  if (origin && !allowedOrigin) return res.status(403).json({ error: 'Origin not allowed' });
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   const b = (typeof req.body === 'object' && req.body) ? req.body : {};
   if (s(b.website)) return res.status(200).json({ success: true });
