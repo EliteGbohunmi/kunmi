@@ -2829,7 +2829,7 @@ window.SWK_COUNTRY_CODE = (function(){
       currentChallenge: radioVal('currentChallenge'),
       finalResponse: (form.querySelector('#f-finalResponse').value || '').trim(),
       source: 'Start With Kunmi — Apply',
-      inviteToken: inviteToken,
+      inviteToken: (new URLSearchParams(window.location.search).get('invite') || '').trim(),
       website: (honeypot && honeypot.value) || ''
     };
 
