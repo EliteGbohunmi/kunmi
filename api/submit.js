@@ -1,4 +1,6 @@
 import { neon } from '@neondatabase/serverless';
+import { createHash } from 'crypto';
+import { getIntake, isOpen } from './_intake.js';
 import { rateLimitRequest } from './_rate-limit.js';
 import nodemailer from 'nodemailer';
 
@@ -191,6 +193,39 @@ export default async function handler(req, res) {
   }
 
   const emailNorm = String(body.email).trim().toLowerCase();
+  const intake = await getIntake();
+  if (!isOpen(intake)) {
+    const rawInvite = typeof body.inviteToken === 'string' ? body.inviteToken : '';
+    if (!/^[a-f0-9]{64}$/i.test(rawInvite)) {
+      res.status(403).json({ error: 'Applications are closed. Please use a valid private invitation.' });
+      return;
+    }
+    const inviteHash = createHash('sha256').update(rawInvite).digest('hex');
+    try {
+      await sql`CREATE TABLE IF NOT EXISTS application_invites (
+        token_hash TEXT PRIMARY KEY,
+        email TEXT NOT NULL,
+        expires_at TIMESTAMPTZ NOT NULL,
+        used_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )`;
+      const claimed = await sql`UPDATE application_invites
+        SET used_at = NOW()
+        WHERE token_hash = ${inviteHash}
+          AND email = ${emailNorm}
+          AND used_at IS NULL
+          AND expires_at > NOW()
+        RETURNING token_hash`;
+      if (!claimed.length) {
+        res.status(403).json({ error: 'This invitation is invalid, expired, or has already been used.' });
+        return;
+      }
+    } catch (err) {
+      console.error('[submit] invite validation failed:', err);
+      res.status(500).json({ error: 'Could not validate the invitation. Please try again.' });
+      return;
+    }
+  }
   if (await rateLimitRequest(req, 'application-submit', 5, 60, emailNorm)) {
     res.status(429).json({ error: 'Too many submissions from this email. Please try again in a minute.' });
     return;
