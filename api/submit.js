@@ -1,4 +1,6 @@
 import { neon } from '@neondatabase/serverless';
+import { createHash } from 'crypto';
+import { getIntake, isOpen } from './_intake.js';
 import { Redis } from '@upstash/redis';
 import nodemailer from 'nodemailer';
 
@@ -205,7 +207,41 @@ export default async function handler(req, res) {
     return;
   }
 
-  const emailNorm = String(body.email).trim();
+  const emailNorm = String(body.email).trim().toLowerCase();
+  let claimedInviteHash = null;
+  const intake = await getIntake();
+  if (!isOpen(intake)) {
+    const rawInvite = typeof body.inviteToken === 'string' ? body.inviteToken : '';
+    if (!/^[a-f0-9]{64}$/i.test(rawInvite)) {
+      res.status(403).json({ error: 'Applications are closed. A valid private invitation is required.' });
+      return;
+    }
+    claimedInviteHash = createHash('sha256').update(rawInvite).digest('hex');
+    try {
+      await sql`CREATE TABLE IF NOT EXISTS application_invites (
+        token_hash TEXT PRIMARY KEY,
+        email TEXT NOT NULL,
+        expires_at TIMESTAMPTZ NOT NULL,
+        used_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )`;
+      const claimed = await sql`UPDATE application_invites
+        SET used_at = NOW()
+        WHERE token_hash = ${claimedInviteHash}
+          AND email = ${emailNorm}
+          AND used_at IS NULL
+          AND expires_at > NOW()
+        RETURNING token_hash`;
+      if (!claimed.length) {
+        res.status(403).json({ error: 'This invitation is invalid, expired, or has already been used.' });
+        return;
+      }
+    } catch (err) {
+      console.error('[submit] invitation validation failed:', err);
+      res.status(500).json({ error: 'Could not validate the invitation. Please try again.' });
+      return;
+    }
+  }
   const name = String(body.name).trim();
   const whatsapp = String(body.whatsapp).trim();
   const country = String(body.country).trim();
@@ -268,6 +304,14 @@ export default async function handler(req, res) {
     res.status(200).json({ success: true, id: resultId, duplicate: wasDuplicate });
   } catch (err) {
     console.error('[submit] DB error:', err);
+    if (claimedInviteHash) {
+      try {
+        await sql`UPDATE application_invites SET used_at = NULL
+          WHERE token_hash = ${claimedInviteHash} AND used_at > NOW() - INTERVAL '2 minutes'`;
+      } catch (releaseErr) {
+        console.error('[submit] invitation release failed:', releaseErr);
+      }
+    }
     res.status(500).json({ error: 'Something went wrong. Please try again.' });
   }
 }
