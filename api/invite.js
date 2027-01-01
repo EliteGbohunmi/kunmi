@@ -41,12 +41,12 @@ export default async function handler(req, res) {
     const token = randomBytes(32).toString('hex');
     const tokenHash = createHash('sha256').update(token).digest('hex');
     await sql`INSERT INTO application_invites (token_hash, email, expires_at)
-      VALUES (${tokenHash}, ${email}, NOW() + INTERVAL '48 hours')`;
+      VALUES (${tokenHash}, ${email}, NOW() + INTERVAL '1 hour')`;
 
     return res.status(200).json({
       success: true,
       email,
-      expiresInHours: 48,
+      expiresInHours: 1,
       path: '/?invite=' + token
     });
   } catch (err) {
