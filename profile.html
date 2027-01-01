@@ -435,7 +435,7 @@ function next(){
  var P=payload();P.website=$('website').value;
  fetch('/api/profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(P)})
  .then(function(r){return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}return{ok:r.ok,j:j,s:r.status}})})
- .then(function(x){if(!x.j)throw new Error('We couldn’t reach the server (code '+x.s+'). Please try again in a few minutes.');if(!x.ok)throw new Error(x.j.error||'Something went wrong. Try again.');D.code=x.j.code;D.becameAt=x.j.became_at;clearDraft();done()})
+ .then(function(x){if(!x.j)throw new Error('We couldn’t reach the server (code '+x.s+'). Please try again in a few minutes.');if(!x.ok)throw new Error(x.j.error||'Something went wrong. Try again.');if(x.j.success!==true||typeof x.j.code!=='string'||!x.j.code.trim())throw new Error('The server did not confirm that your profile was saved. Please try again.');D.code=x.j.code;D.becameAt=x.j.became_at||null;clearDraft();done()})
  .catch(function(e){b.disabled=false;b.firstChild.textContent='Submit';$('err').textContent=e.message||'Something went wrong. Try again.'});
 }
 $('qs').addEventListener('input',function(){read();saveDraft();pv()});
