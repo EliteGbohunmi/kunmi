@@ -33,6 +33,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/private-invite", "destination": "/private-invite.html" },
     {
       "source": "/admin",
       "destination": "/admin.html"
