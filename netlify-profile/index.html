@@ -407,11 +407,21 @@ function next(){
   var c=$('next');c.disabled=true;c.firstChild.textContent='Checking…';
   var back=function(ok,msg){c.disabled=false;c.firstChild.textContent='Next';if(ok){i++;show()}else{$('err').innerHTML=msg}};
   fetch('https://startwithkunmi.vercel.app/api/member-check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:D.email})})
-  .then(function(r){return r.text()})
-  .then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}
-   if(j&&j.member===false)back(false,'We couldn’t find a member with that email. Use the email you applied with, or <a href="'+SITE+'#register">apply here</a>.');
-   else{D.founder=!!(j&&j.founder);if(D.founder)D.preferred_name='KUNMITHEGREAT';back(true)}})
-  .catch(function(){back(true)});
+  .then(function(r){return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}return{ok:r.ok,status:r.status,data:j}})})
+  .then(function(x){
+   if(!x.ok||!x.data||typeof x.data.member!=='boolean'){
+    back(false,'We couldn’t verify your membership right now. Please try again in a moment.');
+    return;
+   }
+   if(!x.data.member){
+    back(false,'We couldn’t find a member with that email. Use the email you applied with, or <a href="'+SITE+'#register">apply here</a>.');
+    return;
+   }
+   D.founder=!!x.data.founder;
+   if(D.founder)D.preferred_name='KUNMITHEGREAT';
+   back(true);
+  })
+  .catch(function(){back(false,'We couldn’t connect to the verification server. Check your connection and try again.')});
   return;
  }
  if(i<S.length-1){i++;show();return}
